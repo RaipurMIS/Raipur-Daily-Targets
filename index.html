@@ -162,7 +162,7 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
     <div class="card-h"><h3>Today's target by Sales Area</h3><span class="sub" id="circ-sub"></span>
       <div class="tools"><button class="btn ghost sm" data-xl="circ">📊 Excel</button><button class="btn ghost sm" data-jpg="c-circ">📷 JPG</button></div></div>
     <div class="tw"><table class="t" id="t-circ"></table></div>
-    <div class="note">Set by: <span class="tag aop">AOP</span> the pace that completes the month's AOP · <span class="tag share">Share</span> the pace that takes HPC's month share to last year's share + the gain target · <span class="tag trend">Trend</span> last year's sales for the days left, grown at this month's growth over last year · <span class="tag pace">Pace</span> this month's actual daily run rate, so a Sales Area running ahead is never given less than it is already doing. A dashed outline means the push was capped.</div>
+    <div class="note">Set by: <span class="tag aop">AOP</span> the pace that completes the month's AOP · <span class="tag share">Share</span> the pace that takes HPC's month share to last year's share + the gain target · <span class="tag trend">Trend</span> last year's sales for the days left, grown at this month's growth over last year · <span class="tag pace">Pace</span> this month's actual daily run rate, so a Sales Area running ahead is never given less than it is already doing. A dashed outline means the push was capped. Where share is falling but AOP, Trend or Pace sets the target, that target is already bigger than what winning back the share needs, so meeting it recovers the share.</div>
   </div>
 
   <div class="card" id="c-build">
@@ -296,6 +296,7 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
       <li><b>Current pace:</b> this month's actual sales so far ÷ the day weights gone × today's weight, i.e. what the Sales Area is really running at, adjusted for the weekday. With "Never below current pace" on, no target goes below it.</li>
       <li><b>Spreading over days:</b> each balance is split by a day weight = that weekday's usual level × that part of the month's usual level (1–5, 6–10, 11–20, 21–25, 26 onwards), learned from the last 365 days of each Sales Area's own sales.</li>
       <li><b>Today's target</b> = the highest of the AOP, share, trend and current paces. Share and trend paces are capped at the push cap above the higher of the AOP pace and the current running pace, so targets stay reachable.</li>
+      <li><b>HPC in the OMC files:</b> HPC's weekly volume is always taken from billing (same Sales Area, product and days), so it matches the sales figures. The OMC sheet's HPC is used only for a week billing has not reached yet. IOC and BPC come from the OMC sheet.</li>
       <li>Only MS and HSD billing lines are used (Material Group Description = MS or HSD). Volumes are converted from litres to KL. Sales Area = Ship to Sales Group Desc.</li>
     </ol></div>
   </div>
@@ -542,6 +543,38 @@ function parseAop(buf) {
    one or more sheets. Region rows (RAIPUR RO, Total) are ignored.
    Also accepted: a long layout Month | Sales Area | Product | Week | IOC | BPC | HPC
    with each week's own (non-cumulative) volume. */
+/* Cumulative figures can only rise week to week. Where one falls, or a week adds
+   almost nothing next to its neighbours, one cumulative cell is wrong. Try
+   replacing each of the two cells by straight-line estimation from its
+   neighbours (by days) and keep the version whose daily rates are most even.
+   The last filled cell (the month total in last year's file) is never changed. */
+var WEEK_END = [7, 14, 21, 28, 31];
+function repairCum(c, key, fixes) {
+  var n = 0; while (n < 5 && c[n]) n++;
+  if (n < 2) return;
+  ['hpc', 'bpc', 'ioc'].forEach(function (o) {
+    for (var guard = 0; guard < 3; guard++) {
+      var v = [], k; for (k = 0; k < n; k++) v.push(c[k][o]);
+      var rates = function (a) { return a.map(function (x, i) { return (x - (i ? a[i - 1] : 0)) / (WEEK_END[i] - (i ? WEEK_END[i - 1] : 0)); }); };
+      var rt = rates(v), med = rt.slice().sort(function (a, b) { return a - b; })[Math.floor(rt.length / 2)];
+      var bad = -1;
+      for (k = 0; k < n; k++) if (rt[k] < 0 || (n >= 3 && med > 0 && rt[k] < 0.25 * med)) { bad = k; break; }
+      if (bad < 0) break;
+      var score = function (a) { var r = rates(a); if (r.some(function (x) { return x < 0; })) return Infinity; var m = r.reduce(function (s, x) { return s + x; }, 0) / r.length; return r.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (m * m || 1); };
+      var best = null;
+      [bad - 1, bad].forEach(function (j) {
+        if (j < 0 || j >= n - 1) return;           // never change the last filled cell
+        var lo = j ? v[j - 1] : 0, loD = j ? WEEK_END[j - 1] : 0, hi = v[j + 1], hiD = WEEK_END[j + 1];
+        var est = lo + (hi - lo) * (WEEK_END[j] - loD) / (hiD - loD);
+        var a = v.slice(); a[j] = est; var sc = score(a);
+        if (!best || sc < best.sc) best = {j: j, est: est, sc: sc};
+      });
+      if (!best || best.sc === Infinity || best.sc >= score(v)) break;
+      fixes.push({key: key, o: o.toUpperCase(), w: best.j, from: v[best.j], to: best.est});
+      c[best.j] = Object.assign({}, c[best.j]); c[best.j][o] = best.est;
+    }
+  });
+}
 function isRegionRow(sa) { return /\bRO\b|REGION|TOTAL/i.test(sa); }
 function parseOmc(buf) {
   var b = readBook(buf, true), aoa = b.aoa;
@@ -555,7 +588,7 @@ function parseOmc(buf) {
     h.forEach(function (x, j) {
       var m = /^(hpc|bpc|ioc)l?(?:week|wk|w)(\d)$/.exec(x) || /^(?:week|wk|w)(\d)(hpc|bpc|ioc)l?$/.exec(x);
       if (m) { var o = /\d/.test(m[1]) ? m[2] : m[1], w = /\d/.test(m[1]) ? +m[1] : +m[2]; if (w >= 1 && w <= 5) (wk[w - 1] = wk[w - 1] || {})[o] = j; return; }
-      var t = /^(hpc|bpc|ioc)l?(?:month|total|full|mtd)$/.exec(x);
+      var t = /^(hpc|bpc|ioc)l?(?:full)?(?:month|total|full|mtd|cumulative)$/.exec(x);
       if (t) (wk[4] = wk[4] || {})[t[1]] = j;
     });
     if (saC >= 0 && Object.keys(wk).length) { hdr = {sa: saC, prod: findCol(h, ['product', 'prod']), wk: wk}; blocks++; wide = true; continue; }
@@ -572,7 +605,9 @@ function parseOmc(buf) {
       c[w] = v;
     });
   }
+  var fixes = [];
   if (wide) {
+    Object.keys(cum).forEach(function (k) { repairCum(cum[k], k, fixes); });
     Object.keys(cum).forEach(function (k) {
       var c = cum[k], sp = k.split('|'), prev = {ioc: 0, bpc: 0, hpc: 0};
       for (var w = 0; w < 5; w++) {
@@ -583,7 +618,7 @@ function parseOmc(buf) {
       }
     });
     if (!rows.length) throw new Error('Found the week columns but no Sales Area rows with numbers.');
-    return {rows: rows, bad: bad, month: null, layout: 'cumulative weeks, ' + blocks + ' block' + (blocks > 1 ? 's' : '')};
+    return {rows: rows, bad: bad, month: null, fixes: fixes, layout: 'cumulative weeks, ' + blocks + ' block' + (blocks > 1 ? 's' : '')};
   }
   // long layout
   var c = null, hr = -1;
@@ -640,7 +675,7 @@ function parseInto(f, buf, path) {
     SRC[f.id] = s;
     var msg = s.kept != null ? s.kept.toLocaleString('en-IN') + ' MS/HSD lines, ' + fmtD(s.minD) + ' to ' + fmtD(s.maxD)
       : f.id === 'aop' ? s.rows.length + ' Sales Areas'
-      : s.rows ? (s.layout ? s.layout + ', ' : '') + omcWeeksMsg(s) + (s.month != null ? ', ' + monLbl(s.month) : '') : '';
+      : s.rows ? (s.layout ? s.layout + ', ' : '') + omcWeeksMsg(s) + (s.fixes && s.fixes.length ? ' — ' + s.fixes.length + ' cell' + (s.fixes.length > 1 ? 's' : '') + ' corrected, see Daily Targets' : '') + (s.month != null ? ', ' + monLbl(s.month) : '') : '';
     INFO[f.id] = {status: 'ok', path: path, msg: msg};
   } catch (e) {
     SRC[f.id] = null; INFO[f.id] = {status: 'err', path: path, msg: e.message};
@@ -715,8 +750,30 @@ function build() {
     });
     return {m: m, un: Object.keys(un), month: s.month};
   }
-  DB = {areas: areas, D: D, aop: aop, aopUnmapped: aopUnmapped, ly: omcMap(SRC.omcly), cy: omcMap(SRC.omccy),
-    maxD: SRC.fy1.maxD, minD: SRC.fy0.minD};
+  /* HPC volume always comes from billing, for every week that billing fully covers;
+     the OMC sheet's own HPC figure is kept only for a week billing hasn't reached yet. */
+  var maxD = SRC.fy1.maxD, msCur = monthStart(maxD + 1);
+  function billOverride(o, ms, tag) {
+    var diffs = [];
+    if (!o.m) return diffs;
+    var me = monthEnd(ms);
+    Object.keys(o.m).forEach(function (k) {
+      var sp = k.split('|'), a = sp[0], p = sp[1];
+      o.m[k].forEach(function (e, w) {
+        if (!e) return;
+        var d0 = ms + [0, 7, 14, 21, 28][w], d1 = w < 4 ? ms + [7, 14, 21, 28][w] - 1 : me;
+        if (d1 > maxD) { e.hpcSrc = 'OMC sheet'; return; }
+        var b = 0; for (var d = d0; d <= d1; d++) b += D[a][p][d] || 0;
+        if (b > 0 && Math.abs(e.hpc / b - 1) > 0.02) diffs.push({a: a, p: p, w: w, tag: tag, omc: e.hpc, bill: b});
+        e.hpcOmc = e.hpc; e.hpc = b; e.hpcSrc = 'billing';
+      });
+    });
+    return diffs;
+  }
+  var LY = omcMap(SRC.omcly), CY = omcMap(SRC.omccy);
+  var hpcDiffs = billOverride(LY, lyOf(msCur), 'last year').concat(billOverride(CY, msCur, 'this month'));
+  DB = {areas: areas, D: D, aop: aop, aopUnmapped: aopUnmapped, ly: LY, cy: CY, hpcDiffs: hpcDiffs,
+    maxD: maxD, minD: SRC.fy0.minD};
   compute();
   renderAll();
 }
@@ -884,21 +941,24 @@ function renderToday() {
 
   // circulation table
   $('circ-sub').textContent = 'KL for ' + fmtD(R.T) + ' · ' + R.left.length + ' days left in ' + monLbl(R.ms);
-  var h = '<thead><tr class="band"><th class="l" rowspan="2">Sales Area</th><th colspan="3" class="b-red">Today\'s target (KL)</th><th colspan="2" class="b-grey">Set by</th><th colspan="2" class="b-blue">AOP pace (KL)</th><th colspan="2" class="b-green">MTD growth vs LY</th></tr>' +
-    '<tr><th>MS</th><th>HSD</th><th>MS + HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th></tr></thead><tbody>';
-  var xl = [['Sales Area', 'MS target (KL)', 'HSD target (KL)', 'MS+HSD (KL)', 'MS set by', 'HSD set by', 'MS AOP pace', 'HSD AOP pace', 'MS MTD growth', 'HSD MTD growth']];
+  var h = '<thead><tr class="band"><th class="l" rowspan="2">Sales Area</th><th colspan="3" class="b-red">Today\'s target (KL)</th><th colspan="2" class="b-grey">Set by</th><th colspan="2" class="b-blue">AOP pace (KL)</th><th colspan="2" class="b-green">MTD growth vs LY</th><th colspan="2" class="b-aqua">HPC share vs LY (pp)</th></tr>' +
+    '<tr><th>MS</th><th>HSD</th><th>MS + HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th></tr></thead><tbody>';
+  var shch = function (r) { var S = r.share; return S && S.repWeeks && R.omcMonthOk.cy && S.shareCy != null ? (S.shareCy - S.shareLyR) * 100 : null; };
+  var shR = function (p) { var S = R.region[p]; return S && S.repWeeks && R.omcMonthOk.cy && S.shareCy != null ? (S.shareCy - S.shareLyR) * 100 : null; };
+  var xl = [['Sales Area', 'MS target (KL)', 'HSD target (KL)', 'MS+HSD (KL)', 'MS set by', 'HSD set by', 'MS AOP pace', 'HSD AOP pace', 'MS MTD growth', 'HSD MTD growth', 'MS share change pp', 'HSD share change pp']];
   DB.areas.forEach(function (a) {
     var m = rowOf(a, 'MS'), s = rowOf(a, 'HSD');
     var tm = m.today ? m.today.fin : 0, ts = s.today ? s.today.fin : 0;
     h += '<tr><td class="l"><b>' + esc(niceArea(a)) + '</b></td><td class="key">' + f0(tm) + '</td><td class="key">' + f0(ts) + '</td><td><b>' + f0(tm + ts) + '</b></td>' +
       '<td>' + tagBy(m.today) + '</td><td>' + tagBy(s.today) + '</td><td>' + f0(m.today && m.today.aop) + '</td><td>' + f0(s.today && s.today.aop) + '</td>' +
-      '<td class="' + cls(m.mtdG) + '">' + sgp(m.mtdG) + '</td><td class="' + cls(s.mtdG) + '">' + sgp(s.mtdG) + '</td></tr>';
-    xl.push([niceArea(a), Math.round(tm), Math.round(ts), Math.round(tm + ts), m.today && m.today.by, s.today && s.today.by, Math.round(m.today ? m.today.aop : 0), Math.round(s.today ? s.today.aop : 0), m.mtdG, s.mtdG]);
+      '<td class="' + cls(m.mtdG) + '">' + sgp(m.mtdG) + '</td><td class="' + cls(s.mtdG) + '">' + sgp(s.mtdG) + '</td>' +
+      '<td class="' + cls(shch(m)) + '">' + sg(shch(m), 2) + '</td><td class="' + cls(shch(s)) + '">' + sg(shch(s), 2) + '</td></tr>';
+    xl.push([niceArea(a), Math.round(tm), Math.round(ts), Math.round(tm + ts), m.today && m.today.by, s.today && s.today.by, Math.round(m.today ? m.today.aop : 0), Math.round(s.today ? s.today.aop : 0), m.mtdG, s.mtdG, shch(m), shch(s)]);
   });
   var rg = function (p) { var mt = tot(p, function (r) { return r.mtd; }), lm = tot(p, function (r) { return r.lyMtd; }); return lm ? mt / lm - 1 : null; };
   h += '<tr class="tot"><td class="l">Region</td><td>' + f0(tms) + '</td><td>' + f0(thsd) + '</td><td>' + f0(tms + thsd) + '</td><td></td><td></td><td>' +
-    f0(tot('MS', function (r) { return r.today ? r.today.aop : 0; })) + '</td><td>' + f0(tot('HSD', function (r) { return r.today ? r.today.aop : 0; })) + '</td><td class="' + cls(rg('MS')) + '">' + sgp(rg('MS')) + '</td><td class="' + cls(rg('HSD')) + '">' + sgp(rg('HSD')) + '</td></tr></tbody>';
-  xl.push(['Region', Math.round(tms), Math.round(thsd), Math.round(tms + thsd), '', '', '', '', rg('MS'), rg('HSD')]);
+    f0(tot('MS', function (r) { return r.today ? r.today.aop : 0; })) + '</td><td>' + f0(tot('HSD', function (r) { return r.today ? r.today.aop : 0; })) + '</td><td class="' + cls(rg('MS')) + '">' + sgp(rg('MS')) + '</td><td class="' + cls(rg('HSD')) + '">' + sgp(rg('HSD')) + '</td><td class="' + cls(shR('MS')) + '">' + sg(shR('MS'), 2) + '</td><td class="' + cls(shR('HSD')) + '">' + sg(shR('HSD'), 2) + '</td></tr></tbody>';
+  xl.push(['Region', Math.round(tms), Math.round(thsd), Math.round(tms + thsd), '', '', '', '', rg('MS'), rg('HSD'), shR('MS'), shR('HSD')]);
   $('t-circ').innerHTML = h; XL.circ = {name: 'Targets_' + iso(R.T), title: 'Daily targets for ' + fmtD(R.T), rows: xl};
 
   // build table
@@ -930,10 +990,22 @@ function renderToday() {
   });
   $('t-inputs').innerHTML = h + '</tbody>'; XL.inputs = {name: 'Share_trend_inputs_' + iso(R.T), title: 'Market share and trend inputs, ' + fmtD(R.T), rows: xl};
   var notes = [];
+  if (!SRC.aop) notes.push('No AOP file found (<code>data/AOP_2026-27.xlsx</code>), so each month\'s AOP is taken as last year + ' + CFG.noaop + '%.');
   if (!DB.ly.m) notes.push('No last-year OMC file loaded, so there is no share pace. Add <code>data/OMC_Weekly_LY.xlsx</code>.');
   else if (!R.omcMonthOk.ly) notes.push('The last-year OMC file is for ' + monLbl(DB.ly.month) + ', not ' + monLbl(R.lyMs) + ', so it is not used.');
   if (DB.ly.m && (!DB.cy.m || !R.region.ALL || !R.region.ALL.repWeeks)) notes.push('* No week of this month\'s OMC numbers yet: OMC growth is taken as HPC\'s own growth of the last ' + R.win + ' days until the first week comes in.');
   if (DB.cy.m && !R.omcMonthOk.cy) notes.push('The current OMC file is for ' + monLbl(DB.cy.month) + ', not ' + monLbl(R.ms) + ', so it is not used.');
+  [['omcly', 'last-year'], ['omccy', 'this-month']].forEach(function (x) {
+    var f = SRC[x[0]] && SRC[x[0]].fixes; if (!f) return;
+    f = f.filter(function (z) { return z.o !== 'HPC'; }); if (!f.length) return;
+    notes.push('<b>' + f.length + ' cell' + (f.length > 1 ? 's' : '') + ' in the ' + x[1] + ' OMC file looked wrong</b> (cumulative figure falls, or a week adds almost nothing) and ' + (f.length > 1 ? 'were' : 'was') + ' replaced by an estimate from the weeks either side. Please correct ' + (f.length > 1 ? 'them' : 'it') + ' in the Excel: ' +
+      f.map(function (z) { var sp = z.key.split('|'); return esc(sp[0].trim()) + ' ' + sp[1] + ' <b>' + z.o + ' ' + (z.w === 4 ? 'Full Month' : 'Week ' + (z.w + 1)) + '</b> ' + f0(z.from) + ' → ' + f0(z.to); }).join('; ') + '.');
+  });
+  if (DB.hpcDiffs.length) {
+    var g = {};
+    DB.hpcDiffs.forEach(function (z) { var k = niceArea(z.a) + ' ' + z.p + ' (' + z.tag + ')'; (g[k] = g[k] || []).push((z.w === 4 ? 'week 5' : 'week ' + (z.w + 1)) + ': sheet ' + f0(z.omc) + ' vs billing ' + f0(z.bill)); });
+    notes.push('HPC volumes are taken from billing. The OMC sheet\'s HPC differs from billing by more than 2% in ' + Object.keys(g).map(function (k) { return '<b>' + esc(k) + '</b> ' + g[k].join(', '); }).join('; ') + '. Each week here is the single week, not cumulative.');
+  }
   var un = [].concat(DB.ly.un || [], DB.cy.un || [], DB.aopUnmapped || []);
   if (un.length) notes.push('Sales Areas not matched and left out: ' + un.map(esc).join(', ') + '.');
   $('inputs-note').innerHTML = notes.join('<br>') || 'OMC files are for ' + monLbl(R.lyMs) + ' (last year) and ' + monLbl(R.ms) + ' (this month).';
