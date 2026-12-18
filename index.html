@@ -168,12 +168,13 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
         <label>MS (KL)<input id="zn-MS" type="number" min="0" step="10" placeholder="e.g. 21000"></label>
         <label>HSD (KL)<input id="zn-HSD" type="number" min="0" step="10" placeholder="e.g. 36000"></label>
         <label>Power (KL)<input id="zn-POWER" type="number" min="0" step="10" placeholder="e.g. 2000"></label>
-        <button class="btn" id="zn-save">Save and split</button>
-        <button class="btn ghost" id="zn-clear">Clear</button>
-        <button class="btn ghost" id="zn-file">⬇ Zone_Targets.xlsx</button>
+        <button class="btn" id="zn-share">Save for everyone</button>
+        <button class="btn ghost" id="zn-save">Save on this device only</button>
+        <button class="btn ghost" id="zn-clear">Remove this device's entry</button>
+        <button class="btn ghost" id="zn-file">⬇ Excel copy</button>
       </div>
       <div class="muted" style="margin-top:8px;font-size:12px">In use: <span id="zn-src">—</span></div>
-      <div class="muted" style="margin-top:4px;font-size:12px">Saved targets stay in this browser. To give everyone the same targets, download <b>Zone_Targets.xlsx</b> and upload it to the repository's <code>data/</code> folder; a value typed here overrides the file in this browser.</div>
+      <div class="muted" style="margin-top:4px;font-size:12px"><b>Save for everyone</b> stores the targets in the repository, so every user and device sees them. It needs a GitHub token, entered once under Settings &amp; Data. <b>Save on this device only</b> is for trying numbers; it overrides the shared targets in this browser until removed. Leave a box empty to use AOP for that product.</div>
     </div>
     <div class="tw"><table class="t" id="t-zone"></table></div>
     <div class="note" id="zn-note"></div>
@@ -278,6 +279,22 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
         <button class="btn" id="s-save">Apply</button>
         <button class="btn ghost" id="s-reset">Defaults</button>
       </div>
+    </div>
+  </div>
+
+  <div class="card" id="c-gh">
+    <div class="card-h"><h3>Saving Zone targets for everyone</h3><span class="sub">One-time setup on the computer or phone that enters targets</span></div>
+    <div class="card-b">
+      <div class="formrow">
+        <label>GitHub account<input id="gh-owner" type="text" autocomplete="off"></label>
+        <label>Repository<input id="gh-repo" type="text" autocomplete="off" style="width:200px"></label>
+        <label>GitHub token<input id="gh-token" type="password" autocomplete="off" style="width:300px" placeholder="github_pat_…"></label>
+        <button class="btn" id="gh-save">Save</button>
+        <button class="btn ghost" id="gh-test">Check</button>
+        <button class="btn ghost" id="gh-remove">Remove token</button>
+      </div>
+      <div style="margin-top:8px;font-size:12.5px" id="gh-status"></div>
+      <div class="muted" style="margin-top:8px;font-size:12px;line-height:1.6">To make a token: GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token. Under Repository access choose <b>Only select repositories</b> and pick this repository; under Permissions set <b>Contents: Read and write</b>. Copy the token here and press Save, then Check. The token stays in this browser only and is sent only to GitHub. Anyone using this browser can save targets, so set it up only on your own device. Targets are stored as <code>data/Zone_Targets.json</code>; every save is listed in the repository's history.</div>
     </div>
   </div>
 
@@ -693,12 +710,68 @@ function zoneLocal() { try { return JSON.parse(localStorage.getItem('hp-zone-tar
 function zoneSaveLocal(z) { try { localStorage.setItem('hp-zone-targets', JSON.stringify(z)); return true; } catch (e) { return false; } }
 /* zone target for a month: browser entry wins over the repository file, product by product */
 function zoneFor(mKey) {
-  var f = (SRC.zone && SRC.zone.months[mKey]) || {}, l = zoneLocal()[mKey] || {}, out = {};
+  var f = (SRC.zone && SRC.zone.months[mKey]) || {}, sh = (SRC.zoneShared && SRC.zoneShared.months[mKey]) || {}, l = zoneLocal()[mKey] || {}, out = {};
   TPRODS.forEach(function (p) {
-    if (l[p] != null && l[p] !== '') out[p] = {v: +l[p], src: 'entered here'};
+    if (l[p] != null && l[p] !== '') out[p] = {v: +l[p], src: 'this device only'};
+    else if (sh[p] != null) out[p] = {v: +sh[p], src: 'saved for everyone'};
     else if (f[p] != null) out[p] = {v: +f[p], src: 'Zone_Targets.xlsx'};
   });
   return out;
+}
+
+/* ---- shared Zone targets, kept as data/Zone_Targets.json in this GitHub repository ----
+   Anyone can read them. Saving needs a GitHub token with write access to this repository,
+   entered once under Settings & Data and kept in that browser only. */
+var ZPATH = 'data/Zone_Targets.json';
+var GH_AUTO = (function () {
+  var m = /^([^.]+)\.github\.io$/i.exec(location.hostname), seg = location.pathname.split('/').filter(Boolean)[0];
+  return {owner: m ? m[1] : '', repo: m ? (seg && !/\.html?$/i.test(seg) ? seg : m[1] + '.github.io') : ''};
+})();
+function ghCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('hp-gh') || '{}'); } catch (e) {} return {owner: c.owner || GH_AUTO.owner, repo: c.repo || GH_AUTO.repo, token: c.token || ''}; }
+function ghSaveCfg(c) { try { localStorage.setItem('hp-gh', JSON.stringify(c)); return true; } catch (e) { return false; } }
+function b64dec(t) { return decodeURIComponent(escape(atob(String(t).replace(/\s/g, '')))); }
+function b64enc(t) { return btoa(unescape(encodeURIComponent(t))); }
+function ghApi(path, opt) {
+  var g = ghCfg(); opt = opt || {};
+  var h = {'Accept': 'application/vnd.github+json'}; if (g.token) h.Authorization = 'Bearer ' + g.token;
+  opt.headers = Object.assign(h, opt.headers || {}); opt.cache = 'no-store';
+  return fetch('https://api.github.com/repos/' + g.owner + '/' + g.repo + path, opt);
+}
+function ghReadZone() {
+  var g = ghCfg();
+  if (!g.owner || !g.repo) return Promise.resolve(null);
+  return ghApi('/contents/' + ZPATH + '?t=' + Date.now()).then(function (r) {
+    if (r.status === 404) return {data: {months: {}}, sha: null};
+    if (!r.ok) return null;
+    return r.json().then(function (j) { return {data: JSON.parse(b64dec(j.content)), sha: j.sha}; });
+  }).catch(function () { return null; });
+}
+function loadZoneShared() {
+  return ghReadZone().then(function (x) {
+    if (x) return x;   // GitHub API not reachable: fall back to the published copy
+    return fetch(ZPATH + '?v=' + Date.now(), {cache: 'no-store'}).then(function (r) { return r.ok ? r.json().then(function (d) { return {data: d, sha: null}; }) : null; }).catch(function () { return null; });
+  }).then(function (x) {
+    SRC.zoneShared = x && x.data && x.data.months ? {months: x.data.months, meta: x.data.meta || {}} : null;
+  });
+}
+function saveZoneShared(mk, o) {
+  var g = ghCfg();
+  if (!g.token) return Promise.reject(new Error('No GitHub token yet — add one under Settings & Data.'));
+  return ghReadZone().then(function (cur) {
+    if (!cur) throw new Error('Could not reach GitHub to read the current targets.');
+    var months = (cur.data && cur.data.months) || {};
+    if (Object.keys(o).length) months[mk] = o; else delete months[mk];
+    var body = {months: months, meta: {updated: new Date().toISOString(), month: mk}};
+    var req = {message: 'Zone targets ' + monLbl(dn(mk + '-01')) + (Object.keys(o).length ? ': ' + TPRODS.filter(function (p) { return o[p] != null; }).map(function (p) { return PLBL[p] + ' ' + o[p]; }).join(', ') : ' cleared'), content: b64enc(JSON.stringify(body, null, 2))};
+    if (cur.sha) req.sha = cur.sha;
+    return ghApi('/contents/' + ZPATH, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(req)}).then(function (r) {
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (e) {
+        var why = r.status === 401 ? 'the token is not valid' : r.status === 403 || r.status === 404 ? 'the token cannot write to ' + g.owner + '/' + g.repo : r.status === 409 ? 'someone saved at the same moment — try again' : (e.message || 'error ' + r.status);
+        throw new Error('GitHub did not save it: ' + why + '.');
+      });
+      SRC.zoneShared = {months: months, meta: body.meta};
+    });
+  });
 }
 
 /* ------------------------------ loading -------------------------------- */
@@ -769,8 +842,8 @@ function loadAll() {
       renderFiles();
       return;
     }
-    build();
-    $('loading').classList.add('hide');
+    INFO.zshared = {status: 'run'};
+    return loadZoneShared().then(function () { build(); $('loading').classList.add('hide'); });
   });
 }
 
@@ -1107,13 +1180,14 @@ function renderToday() {
 }
 
 function renderZone() {
-  var mk = iso(R.ms).slice(0, 7), loc = zoneLocal()[mk] || {}, fl = (SRC.zone && SRC.zone.months[mk]) || {};
+  var mk = iso(R.ms).slice(0, 7), loc = zoneLocal()[mk] || {}, shd = (SRC.zoneShared && SRC.zoneShared.months[mk]) || {}, fl0 = (SRC.zone && SRC.zone.months[mk]) || {};
+  var fl = {}; TPRODS.forEach(function (p) { fl[p] = shd[p] != null ? shd[p] : fl0[p]; });
   $('zn-month').textContent = monLbl(R.ms);
   TPRODS.forEach(function (p) {
     var el = $('zn-' + p); if (document.activeElement !== el) el.value = loc[p] != null ? loc[p] : (fl[p] != null ? fl[p] : '');
   });
   var srcs = TPRODS.map(function (p) { var z = R.zone[p]; return PLBL[p] + ': ' + (z ? f0(z.target) + ' KL (' + z.src + ')' : 'none, using ' + (DB.aop && Object.keys(DB.aop).length ? 'AOP' : 'last year +' + CFG.noaop + '%')); });
-  $('zn-src').textContent = srcs.join(' · ');
+  $('zn-src').textContent = srcs.join(' · ') + (SRC.zoneShared && SRC.zoneShared.meta && SRC.zoneShared.meta.updated ? ' · last saved for everyone ' + new Date(SRC.zoneShared.meta.updated).toLocaleString('en-IN', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) : '');
   var h = '<thead><tr class="band"><th class="l" rowspan="2">Sales Area</th>' + TPRODS.map(function (p) { return '<th colspan="5" class="' + {MS: 'b-blue', HSD: 'b-orange', POWER: 'b-red'}[p] + '">' + PLBL[p] + '</th>'; }).join('') + '</tr><tr>' +
     TPRODS.map(function () { return '<th>Split</th><th>Month target</th><th>MTD</th><th>Balance</th><th>Per day</th>'; }).join('') + '</tr></thead><tbody>';
   var xl = [['Sales Area'].concat([].concat.apply([], TPRODS.map(function (p) { return [PLBL[p] + ' split', PLBL[p] + ' month target', PLBL[p] + ' MTD', PLBL[p] + ' balance', PLBL[p] + ' per day']; })))];
@@ -1260,7 +1334,13 @@ function renderFiles() {
   $('files-note').innerHTML = 'To update: replace the files in the repository\'s <code>data/</code> folder with the same names. The FY 2026-27 file can be refreshed daily; add each week of OMC numbers to <code>OMC_Weekly_CY.xlsx</code> on the 7th, 14th, 21st, 28th and month end, and swap both OMC files at the start of each month.';
 }
 
+function renderGh() {
+  var g = ghCfg();
+  $('gh-owner').value = g.owner; $('gh-repo').value = g.repo; $('gh-token').value = g.token ? g.token : '';
+  $('gh-status').textContent = g.token ? 'A token is saved in this browser. Press "Check" to test it.' : 'No token in this browser: targets can be read here but not saved for everyone.';
+}
 function renderSetup() {
+  renderGh();
   $('s-gain').value = CFG.gain; $('s-cap').value = CFG.cap; $('s-aop').value = CFG.aop; $('s-noaop').value = CFG.noaop; $('s-win').value = CFG.win; $('s-tb').value = CFG.tb; $('s-mspw').value = CFG.msPower; $('s-split').value = CFG.split; $('s-floor').value = CFG.floor === 'off' ? 'off' : String(CFG.floor);
   renderFiles();
 }
@@ -1420,23 +1500,44 @@ function wire() {
     saveCfg(); if (DB) build(); toast('Settings applied — targets recalculated.');
   });
   $('s-reset').addEventListener('click', function () { CFG = JSON.parse(JSON.stringify(DEFAULTS)); saveCfg(); if (DB) build(); else renderSetup(); toast('Default settings restored.'); });
+  function zoneInputs() { var o = {}; TPRODS.forEach(function (p) { var v = num($('zn-' + p).value); if (v != null && v > 0) o[p] = v; }); return o; }
+  $('zn-share').addEventListener('click', function () {
+    if (!R) return;
+    var mk = iso(R.ms).slice(0, 7), o = zoneInputs(), btn = this;
+    if (!ghCfg().token) { toast('Add a GitHub token under Settings & Data first (one time).', true); setTab('setup'); var t = $('gh-token'); if (t) t.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Saving…';
+    saveZoneShared(mk, o).then(function () {
+      var z = zoneLocal(); delete z[mk]; zoneSaveLocal(z);
+      compute(); renderAll(); toast('Saved for everyone — ' + monLbl(R.ms) + ' targets are now in the repository.');
+    }).catch(function (e) { toast(e.message, true); }).then(function () { btn.disabled = false; btn.textContent = 'Save for everyone'; });
+  });
   $('zn-save').addEventListener('click', function () {
     if (!R) return;
-    var mk = iso(R.ms).slice(0, 7), z = zoneLocal(), o = {};
-    TPRODS.forEach(function (p) { var v = num($('zn-' + p).value); if (v != null && v > 0) o[p] = v; });
-    z[mk] = o;
+    var mk = iso(R.ms).slice(0, 7), z = zoneLocal();
+    z[mk] = zoneInputs();
     if (!zoneSaveLocal(z)) { toast('This browser would not save it.', true); return; }
-    compute(); renderAll(); toast('Zone targets for ' + monLbl(R.ms) + ' saved — split recalculated.');
+    compute(); renderAll(); toast('Saved on this device only — split recalculated.');
   });
   $('zn-clear').addEventListener('click', function () {
     if (!R) return;
     var mk = iso(R.ms).slice(0, 7), z = zoneLocal(); delete z[mk]; zoneSaveLocal(z);
-    TPRODS.forEach(function (p) { $('zn-' + p).value = ''; });
-    compute(); renderAll(); toast('Entries cleared — using ' + (SRC.zone && SRC.zone.months[mk] ? 'Zone_Targets.xlsx' : 'AOP') + '.');
+    compute(); renderAll(); toast('This device\'s entries removed — showing ' + (SRC.zoneShared && SRC.zoneShared.months[mk] ? 'the targets saved for everyone' : SRC.zone && SRC.zone.months[mk] ? 'Zone_Targets.xlsx' : 'AOP') + '.');
   });
+  $('gh-save').addEventListener('click', function () {
+    var c = {owner: txt($('gh-owner').value), repo: txt($('gh-repo').value), token: txt($('gh-token').value)};
+    ghSaveCfg(c); renderGh(); toast('Saved in this browser.');
+  });
+  $('gh-test').addEventListener('click', function () {
+    var g = ghCfg(); $('gh-status').textContent = 'Checking…';
+    ghApi('').then(function (r) { return r.ok ? r.json() : Promise.reject(new Error(r.status === 404 ? 'repository not found (or the token cannot see it)' : r.status === 401 ? 'the token is not valid' : 'GitHub error ' + r.status)); })
+      .then(function (j) { $('gh-status').innerHTML = j.permissions && j.permissions.push ? '<span class="st-ok"><b>Ready.</b></span> This browser can save Zone targets to ' + esc(j.full_name) + '.' : '<span class="st-err"><b>Read only.</b></span> The token cannot write to ' + esc(j.full_name) + (g.token ? '' : ' (no token entered)') + '.'; })
+      .catch(function (e) { $('gh-status').innerHTML = '<span class="st-err"><b>Not working:</b></span> ' + esc(e.message) + '.'; });
+  });
+  $('gh-remove').addEventListener('click', function () { var c = ghCfg(); c.token = ''; ghSaveCfg(c); renderGh(); toast('Token removed from this browser.'); });
   $('zn-file').addEventListener('click', function () {
     var all = {};
     if (SRC.zone) Object.keys(SRC.zone.months).forEach(function (k) { all[k] = Object.assign({}, SRC.zone.months[k]); });
+    if (SRC.zoneShared) Object.keys(SRC.zoneShared.months).forEach(function (k) { all[k] = Object.assign(all[k] || {}, SRC.zoneShared.months[k]); });
     var loc = zoneLocal(); Object.keys(loc).forEach(function (k) { all[k] = Object.assign(all[k] || {}, loc[k]); });
     var aoa = [['Month', 'MS', 'HSD', 'Power']];
     Object.keys(all).sort().forEach(function (k) { var o = all[k]; aoa.push([monLbl(dn(k + '-01')), o.MS != null ? o.MS : null, o.HSD != null ? o.HSD : null, o.POWER != null ? o.POWER : null]); });
