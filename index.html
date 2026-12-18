@@ -51,7 +51,7 @@ button,select,input{font-family:inherit;font-size:12.5px}
 .btn.sm{padding:4px 9px;font-size:11.5px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line2);border-left:4px solid var(--hp-blue-600);border-radius:9px;padding:11px 14px}
-.kpi.ms{border-left-color:var(--c-ms)}.kpi.hsd{border-left-color:var(--c-hsd)}.kpi.sh{border-left-color:var(--hp-red)}.kpi.gr{border-left-color:var(--green)}
+.kpi.ms{border-left-color:var(--c-ms)}.kpi.pw{border-left-color:#c0221f}.kpi.hsd{border-left-color:var(--c-hsd)}.kpi.sh{border-left-color:var(--hp-red)}.kpi.gr{border-left-color:var(--green)}
 .kpi .l{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink2);font-weight:650}
 .kpi .v{font-size:26px;font-weight:700;color:var(--hp-blue-800);margin:3px 0 2px;font-variant-numeric:tabular-nums}
 .kpi .v small{font-size:13px;color:var(--ink2);font-weight:600}
@@ -88,6 +88,7 @@ table.t td.today{background:var(--yellow-band)!important;font-weight:700}
 .tag.share{background:var(--redbg);color:var(--red)}
 .tag.trend{background:var(--greenbg);color:var(--green)}
 .tag.pace{background:#e4ddf5;color:#5b3a9e}
+.tag.zone{background:#d9e8fb;color:#0b4f9c}
 .tag.cap{outline:1px dashed currentColor}
 .muted{color:var(--grey)}
 
@@ -152,17 +153,37 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
 <!-- ============ DAILY TARGETS ============ -->
 <section class="page on" id="pg-today">
   <div class="kpis">
-    <div class="kpi ms"><div class="l">Today's MS target · Region</div><div class="v"><span id="k-ms">—</span> <small>KL</small></div><div class="s">AOP pace alone: <b id="k-ms-aop">—</b> KL</div></div>
-    <div class="kpi hsd"><div class="l">Today's HSD target · Region</div><div class="v"><span id="k-hsd">—</span> <small>KL</small></div><div class="s">AOP pace alone: <b id="k-hsd-aop">—</b> KL</div></div>
-    <div class="kpi gr"><div class="l">MTD growth vs last year · MS+HSD</div><div class="v" id="k-gr">—</div><div class="s">AOP achieved <b id="k-ach">—</b> with <b id="k-gone">—</b> of the month gone</div></div>
+    <div class="kpi ms"><div class="l">Today's MS target · Region</div><div class="v"><span id="k-ms">—</span> <small>KL</small></div><div class="s"><span id="k-ms-l">AOP pace</span> alone: <b id="k-ms-aop">—</b> KL</div></div>
+    <div class="kpi hsd"><div class="l">Today's HSD target · Region</div><div class="v"><span id="k-hsd">—</span> <small>KL</small></div><div class="s"><span id="k-hsd-l">AOP pace</span> alone: <b id="k-hsd-aop">—</b> KL</div></div>
+    <div class="kpi pw"><div class="l">Today's Power target · Region</div><div class="v"><span id="k-pw">—</span> <small>KL</small></div><div class="s"><span id="k-pw-l">AOP pace</span> alone: <b id="k-pw-aop">—</b> KL · <span id="k-pw-note"></span></div></div>
+    <div class="kpi gr"><div class="l" id="k-gr-l">MTD growth vs last year</div><div class="v" id="k-gr">—</div><div class="s">Month target achieved <b id="k-ach">—</b> with <b id="k-gone">—</b> of the month gone</div></div>
     <div class="kpi sh"><div class="l">HPC market share · this month</div><div class="v" id="k-sh">—</div><div class="s">Last year same weeks <b id="k-shly">—</b> · Target <b id="k-sht">—</b></div></div>
+  </div>
+
+  <div class="card" id="c-zone">
+    <div class="card-h"><h3>Zone targets for <span id="zn-month">—</span></h3><span class="sub">Region totals from Zone, KL for the month</span>
+      <div class="tools"><button class="btn ghost sm" data-xl="zone">📊 Excel</button><button class="btn ghost sm" data-jpg="c-zone">📷 JPG</button></div></div>
+    <div class="card-b">
+      <div class="formrow">
+        <label>MS (KL)<input id="zn-MS" type="number" min="0" step="10" placeholder="e.g. 21000"></label>
+        <label>HSD (KL)<input id="zn-HSD" type="number" min="0" step="10" placeholder="e.g. 36000"></label>
+        <label>Power (KL)<input id="zn-POWER" type="number" min="0" step="10" placeholder="e.g. 2000"></label>
+        <button class="btn" id="zn-save">Save and split</button>
+        <button class="btn ghost" id="zn-clear">Clear</button>
+        <button class="btn ghost" id="zn-file">⬇ Zone_Targets.xlsx</button>
+      </div>
+      <div class="muted" style="margin-top:8px;font-size:12px">In use: <span id="zn-src">—</span></div>
+      <div class="muted" style="margin-top:4px;font-size:12px">Saved targets stay in this browser. To give everyone the same targets, download <b>Zone_Targets.xlsx</b> and upload it to the repository's <code>data/</code> folder; a value typed here overrides the file in this browser.</div>
+    </div>
+    <div class="tw"><table class="t" id="t-zone"></table></div>
+    <div class="note" id="zn-note"></div>
   </div>
 
   <div class="card" id="c-circ">
     <div class="card-h"><h3>Today's target by Sales Area</h3><span class="sub" id="circ-sub"></span>
       <div class="tools"><button class="btn ghost sm" data-xl="circ">📊 Excel</button><button class="btn ghost sm" data-jpg="c-circ">📷 JPG</button></div></div>
     <div class="tw"><table class="t" id="t-circ"></table></div>
-    <div class="note">Set by: <span class="tag aop">AOP</span> the pace that completes the month's AOP · <span class="tag share">Share</span> the pace that takes HPC's month share to last year's share + the gain target · <span class="tag trend">Trend</span> last year's sales for the days left, grown at this month's growth over last year · <span class="tag pace">Pace</span> this month's actual daily run rate, so a Sales Area running ahead is never given less than it is already doing. A dashed outline means the push was capped. Where share is falling but AOP, Trend or Pace sets the target, that target is already bigger than what winning back the share needs, so meeting it recovers the share.</div>
+    <div class="note">* Power is counted within MS unless changed in Settings. Set by: <span class="tag zone">Zone</span> the pace that completes the Sales Area's share of the Zone target · <span class="tag aop">AOP</span> the pace that completes the month's AOP (used when no Zone target is entered) · <span class="tag share">Share</span> the pace that takes HPC's month share to last year's share + the gain target · <span class="tag trend">Trend</span> last year's sales for the days left, grown at this month's growth over last year · <span class="tag pace">Pace</span> this month's actual daily run rate, so a Sales Area running ahead is never given less than it is already doing. A dashed outline means the push was capped. Where share is falling but AOP, Trend or Pace sets the target, that target is already bigger than what winning back the share needs, so meeting it recovers the share.</div>
   </div>
 
   <div class="card" id="c-build">
@@ -182,7 +203,7 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
 <!-- ============ MONTH PLAN ============ -->
 <section class="page" id="pg-plan">
   <div class="filters">
-    <label>Product<select id="pl-prod"><option value="MS">MS</option><option value="HSD">HSD</option><option value="ALL">MS + HSD</option></select></label>
+    <label>Product<select id="pl-prod"><option value="MS">MS</option><option value="HSD">HSD</option><option value="POWER">Power</option><option value="ALL">All (MS + HSD)</option></select></label>
   </div>
   <div class="card" id="c-plan">
     <div class="card-h"><h3>Day-wise plan for the month</h3><span class="sub" id="plan-sub"></span>
@@ -220,7 +241,7 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
 <section class="page" id="pg-trend">
   <div class="filters">
     <label>Sales Area<select id="tr-sa"></select></label>
-    <label>Product<select id="tr-prod"><option value="MS">MS</option><option value="HSD">HSD</option><option value="ALL">MS + HSD</option></select></label>
+    <label>Product<select id="tr-prod"><option value="MS">MS</option><option value="HSD">HSD</option><option value="POWER">Power</option><option value="ALL">All (MS + HSD)</option></select></label>
   </div>
   <div class="grid2">
     <div class="card" id="c-mchart">
@@ -251,6 +272,8 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
         <label>Growth over last year where no AOP (%)<input id="s-noaop" type="number" step="0.5"></label>
         <label>Trend growth from<select id="s-tb"><option value="mtd">This month so far (from day 7)</option><option value="window">Last N days</option></select></label>
         <label>Trend window, N (days)<input id="s-win" type="number" step="1" min="7" max="90"></label>
+        <label>Power and MS<select id="s-mspw"><option value="incl">MS includes Power (Power is also targeted on its own)</option><option value="excl">MS excludes Power (separate products)</option></select></label>
+        <label>Split Zone target by<select id="s-split"><option value="trend">Current trend (last year's same days × this month's growth)</option><option value="ly">Last year's same days</option></select></label>
         <label>Never below current pace<select id="s-floor"><option value="0">Yes, current pace</option><option value="2">Yes, current pace + 2%</option><option value="5">Yes, current pace + 5%</option><option value="off">No</option></select></label>
         <button class="btn" id="s-save">Apply</button>
         <button class="btn ghost" id="s-reset">Defaults</button>
@@ -290,7 +313,9 @@ code{background:var(--greybg);padding:1px 5px;border-radius:4px;font-size:11.5px
     <div class="card-h"><h3>How the targets are worked out</h3></div>
     <div class="card-b"><ol class="method">
       <li><b>Target date</b> is the day after the last billing date in the FY 2026-27 file. Month to date (MTD) runs from the 1st to the day before.</li>
-      <li><b>AOP pace:</b> month AOP (annual AOP phased by last year's month-wise sales, so peak months carry more; or annual ÷ 12) − MTD sales, spread over the days left.</li>
+      <li><b>Zone targets:</b> type the region's month targets for MS, HSD and Power at the top of Daily Targets (or keep them in <code>data/Zone_Targets.xlsx</code>: columns Month, MS, HSD, Power). The region balance (zone target − region MTD) is split across Sales Areas by what each is expected to sell in the days left at its current growth, or by last year's same days. Each Sales Area's month target = its MTD + its part of the balance; this replaces AOP for that product.</li>
+      <li><b>Power</b> is read from billing lines with Material Group4 Description "MS-Premium (Power)". It has no market-share data, so its daily target is the highest of the Zone/AOP pace, the trend pace and the current pace.</li>
+      <li><b>AOP pace</b> (when no Zone target is entered): month AOP (annual AOP phased by last year's month-wise sales, so peak months carry more; or annual ÷ 12) − MTD sales, spread over the days left.</li>
       <li><b>Share pace:</b> HPC's share of IOC + BPC + HPC in last year's same month + the gain target = target share. OMC growth = this month's reported weeks ÷ the same weeks last year. Projected OMC volume for the month = reported weeks + last year's unreported weeks × (1 + OMC growth). HPC growth needed = target share × projected OMC volume ÷ HPC's last-year month in the OMC file − 1. Share month volume = last year's month sales × (1 + growth needed); its balance after MTD is spread over the days left.</li>
       <li><b>Trend pace:</b> last year's sales on the same days left × (1 + HPC's growth this month so far against the same days last year), spread over the days left. In the first 6 days of a month, the growth of the last 28 days is used instead.</li>
       <li><b>Current pace:</b> this month's actual sales so far ÷ the day weights gone × today's weight, i.e. what the Sales Area is really running at, adjusted for the weekday. With "Never below current pace" on, no target goes below it.</li>
@@ -363,7 +388,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 /* ------------------------------ constants ------------------------------ */
 var DAY = 86400000;
-var PRODS = ['MS', 'HSD'];
+var PRODS = ['MS', 'HSD'];                 // products with OMC market-share data
+var TPRODS = ['MS', 'HSD', 'POWER'];       // products that get targets
+var PLBL = {MS: 'MS', HSD: 'HSD', POWER: 'Power'};
+function allProds() { return CFG.msPower === 'excl' ? TPRODS : PRODS; }   // what "all products" adds up
+function allLbl() { return CFG.msPower === 'excl' ? 'MS + HSD + Power' : 'MS + HSD'; }
 var FY = [
   {name: 'FY 2025-26', start: '2025-04-01', end: '2026-03-31'},
   {name: 'FY 2026-27', start: '2026-04-01', end: '2027-03-31'}
@@ -373,14 +402,15 @@ var FILES = [
   {id: 'fy1', label: 'FY 2026-27 sales', paths: ['data/FY_2026-27.xlsx', 'data/FY_2026-27.XLSX'], req: true},
   {id: 'aop', label: 'AOP 2026-27', paths: ['data/AOP_2026-27.xlsx', 'data/AOP_2026-27.XLSX'], req: false},
   {id: 'omcly', label: 'OMC weekly, last year', paths: ['data/OMC_Weekly_LY.xlsx', 'data/OMC_Weekly_LY.XLSX'], req: false},
-  {id: 'omccy', label: 'OMC weekly, this month', paths: ['data/OMC_Weekly_CY.xlsx', 'data/OMC_Weekly_CY.XLSX'], req: false}
+  {id: 'omccy', label: 'OMC weekly, this month', paths: ['data/OMC_Weekly_CY.xlsx', 'data/OMC_Weekly_CY.XLSX'], req: false},
+  {id: 'zone', label: 'Zone targets', paths: ['data/Zone_Targets.xlsx', 'data/Zone_Targets.XLSX'], req: false}
 ];
 var AREA_PREF = ['DURG RETAIL SA', 'JAGDALPUR RETAIL SA', 'RAIPUR-1 RETAIL SA', 'RAIPUR-2 RETAIL SA', 'RAJNANDGAON RETAIL'];
 var AREA_NICE = {'DURG RETAIL SA': 'Durg SA', 'JAGDALPUR RETAIL SA': 'Jagdalpur SA', 'RAIPUR-1 RETAIL SA': 'Raipur-I SA',
   'RAIPUR-2 RETAIL SA': 'Raipur-II SA', 'RAJNANDGAON RETAIL': 'Rajnandgaon SA'};
 var WEEKS = ['1-7', '8-14', '15-21', '22-28', '29-End'];
 var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-var DEFAULTS = {gain: 0.5, cap: 15, aop: 'phased', noaop: 6, win: 28, tb: 'mtd', floor: 0};
+var DEFAULTS = {gain: 0.5, cap: 15, aop: 'phased', noaop: 6, win: 28, tb: 'mtd', floor: 0, msPower: 'incl', split: 'trend'};
 
 /* ------------------------------ state ---------------------------------- */
 var SRC = {};          // parsed file per id
@@ -498,11 +528,11 @@ function parseSales(buf, slot) {
   if (!aoa.length) throw new Error('The first sheet is empty.');
   var h = aoa[0].map(norm);
   var c = {date: findCol(h, ['billingdate']), vol: findCol(h, ['volume']), sa: findCol(h, ['shiptosalesgroupdesc', 'salesgroupdescription']),
-    sa2: findCol(h, ['salesgroupdescription']), mg: findCol(h, ['materialgroupdescription'])};
+    sa2: findCol(h, ['salesgroupdescription']), mg: findCol(h, ['materialgroupdescription']), mg4: findCol(h, ['materialgroup4description'])};
   var miss = ['date', 'vol', 'sa', 'mg'].filter(function (k) { return c[k] < 0; });
   if (miss.length) throw new Error('Columns not found: ' + miss.map(function (k) { return {date: 'Billing Date', vol: 'Volume', sa: 'Ship to Sales Group Desc', mg: 'Material Group Description'}[k]; }).join(', '));
   var t0 = dn(FY[slot].start), t1 = dn(FY[slot].end);
-  var out = {}, minD = Infinity, maxD = -Infinity, rows = 0, kept = 0, outFY = 0, noSA = 0;
+  var out = {}, minD = Infinity, maxD = -Infinity, rows = 0, kept = 0, outFY = 0, noSA = 0, power = 0;
   for (var i = 1; i < aoa.length; i++) {
     var r = aoa[i]; if (!r) continue; rows++;
     var p = prodOf(r[c.mg]); if (!p) continue;
@@ -510,27 +540,28 @@ function parseSales(buf, slot) {
     if (d < t0 || d > t1) { outFY++; continue; }
     var sa = txt(r[c.sa]) || (c.sa2 >= 0 ? txt(r[c.sa2]) : ''); if (!sa) { noSA++; continue; }
     var v = num(r[c.vol]); if (v == null) continue;
-    var a = out[sa] || (out[sa] = {MS: {}, HSD: {}});
+    var a = out[sa] || (out[sa] = {MS: {}, HSD: {}, POWER: {}});
     a[p][d] = (a[p][d] || 0) + v / 1000;
+    if (p === 'MS' && c.mg4 >= 0 && /power/i.test(txt(r[c.mg4]))) { a.POWER[d] = (a.POWER[d] || 0) + v / 1000; power += v / 1000; }
     kept++; if (d < minD) minD = d; if (d > maxD) maxD = d;
   }
   if (!kept) throw new Error('No MS or HSD billing lines dated inside ' + FY[slot].name + '.');
-  return {areas: out, minD: minD, maxD: maxD, rows: rows, kept: kept, outFY: outFY, noSA: noSA};
+  return {areas: out, minD: minD, maxD: maxD, rows: rows, kept: kept, outFY: outFY, noSA: noSA, power: power, hasG4: c.mg4 >= 0};
 }
 
 /* AOP: first sheet, a header row with MS and HSD, one row per Sales Area (annual KL) */
 function parseAop(buf) {
-  var b = readBook(buf), aoa = b.aoa, hr = -1, cms = -1, chsd = -1;
+  var b = readBook(buf), aoa = b.aoa, hr = -1, cms = -1, chsd = -1, cpw = -1;
   for (var i = 0; i < Math.min(aoa.length, 10); i++) {
     var h = (aoa[i] || []).map(function (x) { return String(x == null ? '' : x).trim().toUpperCase(); });
-    cms = h.indexOf('MS'); chsd = h.indexOf('HSD'); if (cms >= 0 && chsd >= 0) { hr = i; break; }
+    cms = h.indexOf('MS'); chsd = h.indexOf('HSD'); cpw = h.findIndex(function (x) { return /^POWER/.test(x); }); if (cms >= 0 && chsd >= 0) { hr = i; break; }
   }
   if (hr < 0) throw new Error('No header row with MS and HSD columns.');
   var rows = [];
   for (i = hr + 1; i < aoa.length; i++) {
     var r = aoa[i] || [], name = txt(r[0]); if (!name) continue;
     if (/TOTAL|REGION/i.test(name)) continue;
-    rows.push({name: name, MS: num(r[cms]), HSD: num(r[chsd])});
+    rows.push({name: name, MS: num(r[cms]), HSD: num(r[chsd]), POWER: cpw >= 0 ? num(r[cpw]) : null});
   }
   return {rows: rows};
 }
@@ -643,6 +674,33 @@ function parseOmc(buf) {
   return {rows: rows, bad: bad, month: month, layout: 'week-wise rows'};
 }
 
+/* Zone targets file: one row per month with MS, HSD and Power region targets (KL) */
+function parseZone(buf) {
+  var b = readBook(buf, true), aoa = b.aoa, c = null, out = {};
+  for (var i = 0; i < aoa.length; i++) {
+    var r = aoa[i] || [], h = r.map(norm);
+    var cc = {m: findCol(h, ['month']), MS: findCol(h, ['ms', 'mstarget', 'petrol']), HSD: findCol(h, ['hsd', 'hsdtarget', 'diesel']), POWER: findCol(h, ['power', 'powertarget', 'mspower', 'mspremiumpower'])};
+    if (cc.m >= 0 && (cc.MS >= 0 || cc.HSD >= 0 || cc.POWER >= 0)) { c = cc; continue; }
+    if (!c) continue;
+    var m = monthOfCell(r[c.m], b.d1904); if (m == null) continue;
+    var k = iso(m).slice(0, 7), o = out[k] || (out[k] = {});
+    TPRODS.forEach(function (p) { if (c[p] >= 0 && num(r[c[p]]) != null) o[p] = num(r[c[p]]); });
+  }
+  if (!c) throw new Error('Needs a header row with Month and MS / HSD / Power columns.');
+  return {months: out, rows: Object.keys(out)};
+}
+function zoneLocal() { try { return JSON.parse(localStorage.getItem('hp-zone-targets') || '{}'); } catch (e) { return {}; } }
+function zoneSaveLocal(z) { try { localStorage.setItem('hp-zone-targets', JSON.stringify(z)); return true; } catch (e) { return false; } }
+/* zone target for a month: browser entry wins over the repository file, product by product */
+function zoneFor(mKey) {
+  var f = (SRC.zone && SRC.zone.months[mKey]) || {}, l = zoneLocal()[mKey] || {}, out = {};
+  TPRODS.forEach(function (p) {
+    if (l[p] != null && l[p] !== '') out[p] = {v: +l[p], src: 'entered here'};
+    else if (f[p] != null) out[p] = {v: +f[p], src: 'Zone_Targets.xlsx'};
+  });
+  return out;
+}
+
 /* ------------------------------ loading -------------------------------- */
 function ldRender() {
   $('ld-list').innerHTML = FILES.map(function (f) {
@@ -671,10 +729,11 @@ function omcWeeksMsg(s) {
 }
 function parseInto(f, buf, path) {
   try {
-    var s = f.id === 'fy0' ? parseSales(buf, 0) : f.id === 'fy1' ? parseSales(buf, 1) : f.id === 'aop' ? parseAop(buf) : parseOmc(buf);
+    var s = f.id === 'fy0' ? parseSales(buf, 0) : f.id === 'fy1' ? parseSales(buf, 1) : f.id === 'aop' ? parseAop(buf) : f.id === 'zone' ? parseZone(buf) : parseOmc(buf);
     SRC[f.id] = s;
-    var msg = s.kept != null ? s.kept.toLocaleString('en-IN') + ' MS/HSD lines, ' + fmtD(s.minD) + ' to ' + fmtD(s.maxD)
+    var msg = s.kept != null ? s.kept.toLocaleString('en-IN') + ' MS/HSD lines, ' + fmtD(s.minD) + ' to ' + fmtD(s.maxD) + (s.hasG4 ? ', Power ' + f0(s.power) + ' KL' : ', no Material Group4 column so no Power')
       : f.id === 'aop' ? s.rows.length + ' Sales Areas'
+      : f.id === 'zone' ? (s.rows.length ? 'targets for ' + s.rows.map(function (k) { return monLbl(dn(k + '-01')); }).join(', ') : 'no month rows')
       : s.rows ? (s.layout ? s.layout + ', ' : '') + omcWeeksMsg(s) + (s.fixes && s.fixes.length ? ' — ' + s.fixes.length + ' cell' + (s.fixes.length > 1 ? 's' : '') + ' corrected, see Daily Targets' : '') + (s.month != null ? ', ' + monLbl(s.month) : '') : '';
     INFO[f.id] = {status: 'ok', path: path, msg: msg};
   } catch (e) {
@@ -725,17 +784,19 @@ function build() {
   });
   var D = {};   // D[area][prod][dn] = KL (both FYs merged)
   areas.forEach(function (a) {
-    D[a] = {MS: {}, HSD: {}};
+    D[a] = {MS: {}, HSD: {}, POWER: {}, MSALL: {}};
     [SRC.fy0, SRC.fy1].forEach(function (s) {
       var x = s.areas[a]; if (!x) return;
-      PRODS.forEach(function (p) { Object.keys(x[p]).forEach(function (k) { D[a][p][k] = (D[a][p][k] || 0) + x[p][k]; }); });
+      TPRODS.forEach(function (p) { Object.keys(x[p] || {}).forEach(function (k) { D[a][p][k] = (D[a][p][k] || 0) + x[p][k]; }); });
     });
+    // MSALL = all MS including Power (used for market share); MS = per the "MS includes Power" setting
+    Object.keys(D[a].MS).forEach(function (k) { D[a].MSALL[k] = D[a].MS[k]; if (CFG.msPower === 'excl') D[a].MS[k] -= (D[a].POWER[k] || 0); });
   });
   // AOP
   var aop = {}, aopUnmapped = [];
   if (SRC.aop) SRC.aop.rows.forEach(function (r) {
     var a = matchArea(r.name, areas); if (!a) { aopUnmapped.push(r.name); return; }
-    aop[a] = {MS: r.MS, HSD: r.HSD};
+    aop[a] = {MS: r.MS, HSD: r.HSD, POWER: r.POWER};
   });
   // OMC
   function omcMap(s, label) {
@@ -763,7 +824,7 @@ function build() {
         if (!e) return;
         var d0 = ms + [0, 7, 14, 21, 28][w], d1 = w < 4 ? ms + [7, 14, 21, 28][w] - 1 : me;
         if (d1 > maxD) { e.hpcSrc = 'OMC sheet'; return; }
-        var b = 0; for (var d = d0; d <= d1; d++) b += D[a][p][d] || 0;
+        var b = 0, pp = p === 'MS' ? 'MSALL' : p; for (var d = d0; d <= d1; d++) b += D[a][pp][d] || 0;
         if (b > 0 && Math.abs(e.hpc / b - 1) > 0.02) diffs.push({a: a, p: p, w: w, tag: tag, omc: e.hpc, bill: b});
         e.hpcOmc = e.hpc; e.hpc = b; e.hpcSrc = 'billing';
       });
@@ -842,9 +903,11 @@ function compute() {
   var past = [], left = [];
   for (var d = ms; d <= me; d++) (d < T ? past : left).push(d);
   var omcMonthOk = {ly: DB.ly.month == null || DB.ly.month === lyMs, cy: DB.cy.month == null || DB.cy.month === ms};
+  var zone = zoneFor(iso(ms).slice(0, 7));
   var rows = [];
+  // pass 1: each Sales Area × product on its own
   DB.areas.forEach(function (a) {
-    PRODS.forEach(function (p) {
+    TPRODS.forEach(function (p) {
       var w = weightsFor(a, p, ms);
       var lyMonth = volRange(a, p, lyMs, lyMe);
       var mtd = past.length ? volRange(a, p, ms, T - 1) : 0;
@@ -853,16 +916,17 @@ function compute() {
       var gWin = lyW ? cyW / lyW - 1 : null;
       var cyFy = volRange(a, p, fyS, T - 1), lyFy = volRangeLY(a, p, fyS, T - 1);
       var gFy = lyFy ? cyFy / lyFy - 1 : null;
-      // month AOP
-      var A = DB.aop[a], aopMonth = null, aopSrc = '';
+      // AOP / fallback month target
+      var A = DB.aop[a], aopMonth = null, aopSrc = '', mtShort = '';
       if (A && A[p] != null) {
         if (CFG.aop === 'phased') {
           var lyFyTot = volRange(a, p, lyOf(dn(FY[fyIdx].start)), lyOf(dn(FY[fyIdx].end)));
           aopMonth = lyFyTot ? A[p] * lyMonth / lyFyTot : A[p] / 12; aopSrc = 'AOP phased';
         } else { aopMonth = A[p] / 12; aopSrc = 'AOP ÷ 12'; }
-      } else { aopMonth = lyMonth * (1 + (+CFG.noaop || 0) / 100); aopSrc = 'No AOP: LY +' + CFG.noaop + '%'; }
-      // share
-      var S = shareStats([a + '|' + p]), shareMonth = null, needG = null, targetShare = null, indG = null, indAssumed = false;
+        mtShort = 'AOP';
+      } else { aopMonth = lyMonth * (1 + (+CFG.noaop || 0) / 100); aopSrc = 'LY +' + CFG.noaop + '%'; mtShort = 'LY+' + CFG.noaop + '%'; }
+      // market share (MS and HSD only)
+      var S = PRODS.indexOf(p) >= 0 ? shareStats([a + '|' + p]) : null, shareMonth = null, needG = null, targetShare = null, indG = null, indAssumed = false;
       if (S && omcMonthOk.ly) {
         targetShare = S.shareLyM + gain;
         indG = S.repWeeks && omcMonthOk.cy ? S.indGrowth : null;
@@ -877,43 +941,64 @@ function compute() {
       var gTrend = useMtd ? mtdG : gWin, gTrendSrc = useMtd ? 'This month so far' : 'Last ' + win + ' days';
       var lyLeft = left.length ? volRangeLY(a, p, left[0], left[left.length - 1]) : 0;
       var trendLeft = gTrend != null ? lyLeft * (1 + gTrend) : null;
-      var trendMonth = trendLeft != null ? mtd + trendLeft : null;
-      var wPast = sum(past.map(w)), wLeft = sum(left.map(w));
-      var floorOn = CFG.floor !== 'off', floorK = 1 + (+CFG.floor || 0) / 100;
-      var bal = {aop: Math.max(aopMonth - mtd, 0), share: shareMonth != null ? Math.max(shareMonth - mtd, 0) : null, trend: trendLeft};
-      var plan = left.map(function (d) {
-        var wd = w(d);
-        var mg = bal.aop * wd / wLeft, sh = bal.share != null ? bal.share * wd / wLeft : null, tr = bal.trend != null ? bal.trend * wd / wLeft : null;
-        var runOk = wPast > 0 && past.length >= 3;
-        var run = runOk ? mtd / wPast * wd : (tr != null ? tr : mg);
-        var limit = Math.max(mg, run) * (1 + cap);
-        var stretch = Math.max(sh == null ? -1 : sh, tr == null ? -1 : tr);
-        var capped = Math.min(stretch, limit);
-        var pace = floorOn && runOk ? run * floorK : null;
-        var fin = Math.max(mg, capped, pace == null ? -1 : pace);
-        var by = fin === mg ? 'AOP' : (pace != null && fin === pace) ? 'Pace' : ((sh != null && (tr == null || sh >= tr)) ? 'Share' : 'Trend');
-        return {d: d, aop: mg, share: sh, trend: tr, run: run, pace: pace, fin: fin, by: by, capped: (by === 'Share' || by === 'Trend') && stretch > limit};
-      });
-      rows.push({a: a, p: p, lyMonth: lyMonth, mtd: mtd, lyMtd: lyMtd, mtdG: mtdG, gTrend: gTrend, gTrendSrc: gTrendSrc, lyLeft: lyLeft,
-        gWin: gWin, gFy: gFy, aopMonth: aopMonth, aopSrc: aopSrc, aopAnnual: A ? A[p] : null,
-        share: S, targetShare: targetShare, needG: needG, indG: indG, indAssumed: indAssumed, shareMonth: shareMonth, trendMonth: trendMonth,
-        bal: bal, plan: plan, today: plan[0] || null,
+      rows.push({a: a, p: p, w: w, lyMonth: lyMonth, mtd: mtd, lyMtd: lyMtd, mtdG: mtdG, gTrend: gTrend, gTrendSrc: gTrendSrc, lyLeft: lyLeft,
+        gWin: gWin, gFy: gFy, aopMonth: aopMonth, aopSrc: aopSrc, mtShort: mtShort, aopAnnual: A ? A[p] : null,
+        share: S, targetShare: targetShare, needG: needG, indG: indG, indAssumed: indAssumed, shareMonth: shareMonth,
+        trendLeft: trendLeft, trendMonth: trendLeft != null ? mtd + trendLeft : null,
         actual: past.map(function (d) { return {d: d, v: vol(a, p, d)}; })});
     });
   });
-  R = {T: T, ms: ms, me: me, days: days, past: past, left: left, lyMs: lyMs, win: win, fyS: fyS, rows: rows, omcMonthOk: omcMonthOk,
+  // pass 2: zone region target → split the region's balance across Sales Areas
+  var zoneInfo = {};
+  TPRODS.forEach(function (p) {
+    var z = zone[p], rs = rows.filter(function (r) { return r.p === p; });
+    if (!z) return;
+    var mtd = sum(rs.map(function (r) { return r.mtd; })), bal = Math.max(z.v - mtd, 0);
+    var wt = rs.map(function (r) { return CFG.split === 'ly' ? r.lyLeft : Math.max(r.trendLeft != null ? r.trendLeft : r.lyLeft, 0); });
+    var tw = sum(wt);
+    if (!tw) { wt = rs.map(function (r) { return r.lyMonth; }); tw = sum(wt); }
+    rs.forEach(function (r, i) {
+      var sh = tw ? wt[i] / tw : 1 / rs.length;
+      r.zoneShare = sh; r.zoneBal = bal * sh;
+      r.aopMonth = r.mtd + r.zoneBal; r.aopSrc = 'Zone split (' + (z.src === 'entered here' ? 'entered' : 'file') + ')'; r.mtShort = 'Zone';
+    });
+    zoneInfo[p] = {target: z.v, src: z.src, mtd: mtd, bal: bal, perDay: left.length ? bal / left.length : 0};
+  });
+  // pass 3: daily paces
+  var floorOn = CFG.floor !== 'off', floorK = 1 + (+CFG.floor || 0) / 100;
+  rows.forEach(function (r) {
+    var w = r.w, mtd = r.mtd;
+    var wPast = sum(past.map(w)), wLeft = sum(left.map(w));
+    var bal = {aop: Math.max(r.aopMonth - mtd, 0), share: r.shareMonth != null ? Math.max(r.shareMonth - mtd, 0) : null, trend: r.trendLeft};
+    r.bal = bal;
+    r.plan = left.map(function (d) {
+      var wd = w(d);
+      var mg = bal.aop * wd / wLeft, sh = bal.share != null ? bal.share * wd / wLeft : null, tr = bal.trend != null ? bal.trend * wd / wLeft : null;
+      var runOk = wPast > 0 && past.length >= 3;
+      var run = runOk ? mtd / wPast * wd : (tr != null ? tr : mg);
+      var limit = Math.max(mg, run) * (1 + cap);
+      var stretch = Math.max(sh == null ? -1 : sh, tr == null ? -1 : tr);
+      var capped = Math.min(stretch, limit);
+      var pace = floorOn && runOk ? run * floorK : null;
+      var fin = Math.max(mg, capped, pace == null ? -1 : pace);
+      var by = fin === mg ? r.mtShort : (pace != null && fin === pace) ? 'Pace' : ((sh != null && (tr == null || sh >= tr)) ? 'Share' : 'Trend');
+      return {d: d, aop: mg, share: sh, trend: tr, run: run, pace: pace, fin: fin, by: by, capped: (by === 'Share' || by === 'Trend') && stretch > limit};
+    });
+    r.today = r.plan[0] || null;
+  });
+  R = {T: T, ms: ms, me: me, days: days, past: past, left: left, lyMs: lyMs, win: win, fyS: fyS, rows: rows, omcMonthOk: omcMonthOk, zone: zoneInfo,
     region: {MS: shareStats(DB.areas.map(function (a) { return a + '|MS'; })), HSD: shareStats(DB.areas.map(function (a) { return a + '|HSD'; })),
       ALL: shareStats([].concat(DB.areas.map(function (a) { return a + '|MS'; }), DB.areas.map(function (a) { return a + '|HSD'; })))}};
 }
 function rowOf(a, p) { for (var i = 0; i < R.rows.length; i++) if (R.rows[i].a === a && R.rows[i].p === p) return R.rows[i]; return null; }
-function rowsOf(a, p) { return R.rows.filter(function (r) { return (a === 'ALL' || r.a === a) && (p === 'ALL' || r.p === p); }); }
+function rowsOf(a, p) { var ap = allProds(); return R.rows.filter(function (r) { return (a === 'ALL' || r.a === a) && (p === 'ALL' ? ap.indexOf(r.p) >= 0 : r.p === p); }); }
 function keysOf(a, p) { var k = []; (a === 'ALL' ? DB.areas : [a]).forEach(function (x) { (p === 'ALL' ? PRODS : [p]).forEach(function (q) { k.push(x + '|' + q); }); }); return k; }
 
 /* ------------------------------ rendering ------------------------------ */
 var XL = {};   // export specs: id → {name, rows (AoA)}
 function tagBy(t) {
   if (!t) return '—';
-  var c = t.by === 'AOP' ? 'aop' : t.by === 'Share' ? 'share' : t.by === 'Pace' ? 'pace' : 'trend';
+  var c = t.by === 'Share' ? 'share' : t.by === 'Pace' ? 'pace' : t.by === 'Trend' ? 'trend' : t.by === 'Zone' ? 'zone' : 'aop';
   return '<span class="tag ' + c + (t.capped ? ' cap' : '') + '">' + t.by + '</span>';
 }
 function renderHeader() {
@@ -926,52 +1011,61 @@ function renderHeader() {
 }
 function renderToday() {
   var tot = function (p, f) { return sum(rowsOf('ALL', p).map(f)); };
-  var tms = tot('MS', function (r) { return r.today ? r.today.fin : 0; }), thsd = tot('HSD', function (r) { return r.today ? r.today.fin : 0; });
-  $('k-ms').textContent = f0(tms); $('k-hsd').textContent = f0(thsd);
-  $('k-ms-aop').textContent = f0(tot('MS', function (r) { return r.today ? r.today.aop : 0; }));
-  $('k-hsd-aop').textContent = f0(tot('HSD', function (r) { return r.today ? r.today.aop : 0; }));
+  var tt = function (p) { return tot(p, function (r) { return r.today ? r.today.fin : 0; }); }, ta = function (p) { return tot(p, function (r) { return r.today ? r.today.aop : 0; }); };
+  var mtLbl = function (p) { return R.zone[p] ? 'Zone target pace' : 'AOP pace'; };
+  $('k-ms').textContent = f0(tt('MS')); $('k-hsd').textContent = f0(tt('HSD')); $('k-pw').textContent = f0(tt('POWER'));
+  $('k-ms-aop').textContent = f0(ta('MS')); $('k-hsd-aop').textContent = f0(ta('HSD')); $('k-pw-aop').textContent = f0(ta('POWER'));
+  $('k-ms-l').textContent = mtLbl('MS'); $('k-hsd-l').textContent = mtLbl('HSD'); $('k-pw-l').textContent = mtLbl('POWER');
+  $('k-pw-note').textContent = CFG.msPower === 'excl' ? 'Power counted separately from MS' : 'Power is within MS';
   var mtd = tot('ALL', function (r) { return r.mtd; }), lyMtd = tot('ALL', function (r) { return r.lyMtd; }), aopM = tot('ALL', function (r) { return r.aopMonth; });
   var g = lyMtd ? mtd / lyMtd - 1 : null;
+  $('k-gr-l').textContent = 'MTD growth vs last year · ' + allLbl();
   $('k-gr').textContent = R.past.length ? sgp(g) : 'Month starts'; $('k-gr').className = 'v ' + cls(g);
   $('k-ach').textContent = pct(aopM ? mtd / aopM : null); $('k-gone').textContent = pct(R.past.length / R.days, 0);
   var o = R.region.ALL;
   $('k-sh').textContent = o && o.shareCy != null && R.omcMonthOk.cy ? pct(o.shareCy, 2) : (o ? 'No week yet' : 'No OMC file');
   $('k-shly').textContent = o && o.shareLyR != null ? pct(o.shareLyR, 2) : (o ? pct(o.shareLyM, 2) : '—');
   $('k-sht').textContent = o ? pct(o.shareLyM + CFG.gain / 100, 2) : '—';
+  renderZone();
 
   // circulation table
-  $('circ-sub').textContent = 'KL for ' + fmtD(R.T) + ' · ' + R.left.length + ' days left in ' + monLbl(R.ms);
-  var h = '<thead><tr class="band"><th class="l" rowspan="2">Sales Area</th><th colspan="3" class="b-red">Today\'s target (KL)</th><th colspan="2" class="b-grey">Set by</th><th colspan="2" class="b-blue">AOP pace (KL)</th><th colspan="2" class="b-green">MTD growth vs LY</th><th colspan="2" class="b-aqua">HPC share vs LY (pp)</th></tr>' +
-    '<tr><th>MS</th><th>HSD</th><th>MS + HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th><th>MS</th><th>HSD</th></tr></thead><tbody>';
+  var pwIn = CFG.msPower !== 'excl';
+  $('circ-sub').textContent = 'KL for ' + fmtD(R.T) + ' · ' + R.left.length + ' days left in ' + monLbl(R.ms) + (pwIn ? ' · Power is part of MS' : ' · MS excludes Power');
+  var tl = pwIn ? 'MS + HSD' : 'Total';
+  var h = '<thead><tr class="band"><th class="l" rowspan="2">Sales Area</th><th colspan="4" class="b-red">Today\'s target (KL)</th><th colspan="3" class="b-grey">Set by</th><th colspan="3" class="b-blue">Month target pace (KL)</th><th colspan="3" class="b-green">MTD growth vs LY</th><th colspan="2" class="b-aqua">HPC share vs LY (pp)</th></tr>' +
+    '<tr><th>MS</th><th>HSD</th><th>Power' + (pwIn ? '*' : '') + '</th><th>' + tl + '</th><th>MS</th><th>HSD</th><th>Power</th><th>MS</th><th>HSD</th><th>Power</th><th>MS</th><th>HSD</th><th>Power</th><th>MS</th><th>HSD</th></tr></thead><tbody>';
   var shch = function (r) { var S = r.share; return S && S.repWeeks && R.omcMonthOk.cy && S.shareCy != null ? (S.shareCy - S.shareLyR) * 100 : null; };
   var shR = function (p) { var S = R.region[p]; return S && S.repWeeks && R.omcMonthOk.cy && S.shareCy != null ? (S.shareCy - S.shareLyR) * 100 : null; };
-  var xl = [['Sales Area', 'MS target (KL)', 'HSD target (KL)', 'MS+HSD (KL)', 'MS set by', 'HSD set by', 'MS AOP pace', 'HSD AOP pace', 'MS MTD growth', 'HSD MTD growth', 'MS share change pp', 'HSD share change pp']];
+  var xl = [['Sales Area', 'MS target (KL)', 'HSD target (KL)', 'Power target (KL)' + (pwIn ? ' (within MS)' : ''), tl + ' (KL)', 'MS set by', 'HSD set by', 'Power set by', 'MS month-target pace', 'HSD month-target pace', 'Power month-target pace', 'MS MTD growth', 'HSD MTD growth', 'Power MTD growth', 'MS share change pp', 'HSD share change pp']];
+  var fin = function (r) { return r && r.today ? r.today.fin : 0; }, mp = function (r) { return r && r.today ? r.today.aop : 0; };
   DB.areas.forEach(function (a) {
-    var m = rowOf(a, 'MS'), s = rowOf(a, 'HSD');
-    var tm = m.today ? m.today.fin : 0, ts = s.today ? s.today.fin : 0;
-    h += '<tr><td class="l"><b>' + esc(niceArea(a)) + '</b></td><td class="key">' + f0(tm) + '</td><td class="key">' + f0(ts) + '</td><td><b>' + f0(tm + ts) + '</b></td>' +
-      '<td>' + tagBy(m.today) + '</td><td>' + tagBy(s.today) + '</td><td>' + f0(m.today && m.today.aop) + '</td><td>' + f0(s.today && s.today.aop) + '</td>' +
-      '<td class="' + cls(m.mtdG) + '">' + sgp(m.mtdG) + '</td><td class="' + cls(s.mtdG) + '">' + sgp(s.mtdG) + '</td>' +
+    var m = rowOf(a, 'MS'), s = rowOf(a, 'HSD'), w = rowOf(a, 'POWER');
+    var tm = fin(m), ts = fin(s), tw = fin(w), tot2 = tm + ts + (pwIn ? 0 : tw);
+    h += '<tr><td class="l"><b>' + esc(niceArea(a)) + '</b></td><td class="key">' + f0(tm) + '</td><td class="key">' + f0(ts) + '</td><td class="key">' + f0(tw) + '</td><td><b>' + f0(tot2) + '</b></td>' +
+      '<td>' + tagBy(m.today) + '</td><td>' + tagBy(s.today) + '</td><td>' + tagBy(w.today) + '</td><td>' + f0(mp(m)) + '</td><td>' + f0(mp(s)) + '</td><td>' + f0(mp(w)) + '</td>' +
+      [m, s, w].map(function (r) { return '<td class="' + cls(r.mtdG) + '">' + sgp(r.mtdG) + '</td>'; }).join('') +
       '<td class="' + cls(shch(m)) + '">' + sg(shch(m), 2) + '</td><td class="' + cls(shch(s)) + '">' + sg(shch(s), 2) + '</td></tr>';
-    xl.push([niceArea(a), Math.round(tm), Math.round(ts), Math.round(tm + ts), m.today && m.today.by, s.today && s.today.by, Math.round(m.today ? m.today.aop : 0), Math.round(s.today ? s.today.aop : 0), m.mtdG, s.mtdG, shch(m), shch(s)]);
+    xl.push([niceArea(a), Math.round(tm), Math.round(ts), Math.round(tw), Math.round(tot2), m.today && m.today.by, s.today && s.today.by, w.today && w.today.by, Math.round(mp(m)), Math.round(mp(s)), Math.round(mp(w)), m.mtdG, s.mtdG, w.mtdG, shch(m), shch(s)]);
   });
   var rg = function (p) { var mt = tot(p, function (r) { return r.mtd; }), lm = tot(p, function (r) { return r.lyMtd; }); return lm ? mt / lm - 1 : null; };
-  h += '<tr class="tot"><td class="l">Region</td><td>' + f0(tms) + '</td><td>' + f0(thsd) + '</td><td>' + f0(tms + thsd) + '</td><td></td><td></td><td>' +
-    f0(tot('MS', function (r) { return r.today ? r.today.aop : 0; })) + '</td><td>' + f0(tot('HSD', function (r) { return r.today ? r.today.aop : 0; })) + '</td><td class="' + cls(rg('MS')) + '">' + sgp(rg('MS')) + '</td><td class="' + cls(rg('HSD')) + '">' + sgp(rg('HSD')) + '</td><td class="' + cls(shR('MS')) + '">' + sg(shR('MS'), 2) + '</td><td class="' + cls(shR('HSD')) + '">' + sg(shR('HSD'), 2) + '</td></tr></tbody>';
-  xl.push(['Region', Math.round(tms), Math.round(thsd), Math.round(tms + thsd), '', '', '', '', rg('MS'), rg('HSD'), shR('MS'), shR('HSD')]);
+  var RT = {MS: tt('MS'), HSD: tt('HSD'), POWER: tt('POWER')}, rtot = RT.MS + RT.HSD + (pwIn ? 0 : RT.POWER);
+  h += '<tr class="tot"><td class="l">Region</td><td>' + f0(RT.MS) + '</td><td>' + f0(RT.HSD) + '</td><td>' + f0(RT.POWER) + '</td><td>' + f0(rtot) + '</td><td></td><td></td><td></td><td>' +
+    f0(ta('MS')) + '</td><td>' + f0(ta('HSD')) + '</td><td>' + f0(ta('POWER')) + '</td>' + TPRODS.map(function (p) { return '<td class="' + cls(rg(p)) + '">' + sgp(rg(p)) + '</td>'; }).join('') +
+    '<td class="' + cls(shR('MS')) + '">' + sg(shR('MS'), 2) + '</td><td class="' + cls(shR('HSD')) + '">' + sg(shR('HSD'), 2) + '</td></tr></tbody>';
+  xl.push(['Region', Math.round(RT.MS), Math.round(RT.HSD), Math.round(RT.POWER), Math.round(rtot), '', '', '', Math.round(ta('MS')), Math.round(ta('HSD')), Math.round(ta('POWER')), rg('MS'), rg('HSD'), rg('POWER'), shR('MS'), shR('HSD')]);
   $('t-circ').innerHTML = h; XL.circ = {name: 'Targets_' + iso(R.T), title: 'Daily targets for ' + fmtD(R.T), rows: xl};
 
   // build table
   h = '<thead><tr class="band"><th class="l" rowspan="2">Sales Area</th><th rowspan="2">Prod</th><th colspan="5" class="b-blue">Month</th><th colspan="3" class="b-grey">Month to date</th><th colspan="3" class="b-orange">Balance to sell (KL)</th><th colspan="6" class="b-red">Today (KL)</th></tr>' +
-    '<tr><th>AOP</th><th>Basis</th><th>Last year</th><th>Share target vol.</th><th>Trend vol.</th><th>Actual</th><th>Last year</th><th>% of AOP</th><th>AOP</th><th>Share</th><th>Trend</th><th>AOP pace</th><th>Share pace</th><th>Trend pace</th><th>Current pace</th><th>Target</th><th>Set by</th></tr></thead><tbody>';
+    '<tr><th>Target</th><th>Basis</th><th>Last year</th><th>Share target vol.</th><th>Trend vol.</th><th>Actual</th><th>Last year</th><th>% of target</th><th>Target</th><th>Share</th><th>Trend</th><th>Target pace</th><th>Share pace</th><th>Trend pace</th><th>Current pace</th><th>Target</th><th>Set by</th></tr></thead><tbody>';
   xl = [['Sales Area', 'Product', 'Month AOP', 'AOP basis', 'LY month', 'Share target month vol', 'Trend month vol', 'MTD actual', 'MTD last year', '% of AOP', 'Balance AOP', 'Balance share', 'Balance trend', 'AOP pace', 'Share pace', 'Trend pace', 'Current pace', 'Target', 'Set by', 'Capped']];
   R.rows.forEach(function (r) {
     var t = r.today || {};
-    h += '<tr><td class="l">' + esc(niceArea(r.a)) + '</td><td class="l">' + r.p + '</td><td>' + f0(r.aopMonth) + '</td><td class="l muted">' + esc(r.aopSrc) + '</td><td>' + f0(r.lyMonth) + '</td><td>' + f0(r.shareMonth) + '</td><td>' + f0(r.trendMonth) + '</td>' +
+    h += '<tr><td class="l">' + esc(niceArea(r.a)) + '</td><td class="l">' + PLBL[r.p] + '</td><td>' + f0(r.aopMonth) + '</td><td class="l muted">' + esc(r.aopSrc) + '</td><td>' + f0(r.lyMonth) + '</td><td>' + f0(r.shareMonth) + '</td><td>' + f0(r.trendMonth) + '</td>' +
       '<td>' + f0(r.mtd) + '</td><td>' + f0(r.lyMtd) + '</td><td>' + pct(r.aopMonth ? r.mtd / r.aopMonth : null) + '</td>' +
       '<td>' + f0(r.bal.aop) + '</td><td>' + f0(r.bal.share) + '</td><td>' + f0(r.bal.trend) + '</td>' +
       '<td>' + f1(t.aop) + '</td><td>' + f1(t.share) + '</td><td>' + f1(t.trend) + '</td><td>' + f1(t.pace != null ? t.pace : null) + '</td><td class="key">' + f0(t.fin) + '</td><td>' + tagBy(r.today) + '</td></tr>';
-    xl.push([niceArea(r.a), r.p, r.aopMonth, r.aopSrc, r.lyMonth, r.shareMonth, r.trendMonth, r.mtd, r.lyMtd, r.aopMonth ? r.mtd / r.aopMonth : null, r.bal.aop, r.bal.share, r.bal.trend, t.aop, t.share, t.trend, t.pace, t.fin, t.by, t.capped ? 'yes' : '']);
+    xl.push([niceArea(r.a), PLBL[r.p], r.aopMonth, r.aopSrc, r.lyMonth, r.shareMonth, r.trendMonth, r.mtd, r.lyMtd, r.aopMonth ? r.mtd / r.aopMonth : null, r.bal.aop, r.bal.share, r.bal.trend, t.aop, t.share, t.trend, t.pace, t.fin, t.by, t.capped ? 'yes' : '']);
   });
   $('t-build').innerHTML = h + '</tbody>'; XL.build = {name: 'Target_build_' + iso(R.T), title: 'How the targets are built, ' + fmtD(R.T), rows: xl};
 
@@ -982,7 +1076,7 @@ function renderToday() {
   R.rows.forEach(function (r) {
     var S = r.share, ok = S && R.omcMonthOk.cy && S.repWeeks;
     var ch = ok && S.shareCy != null ? (S.shareCy - S.shareLyR) * 100 : null;
-    h += '<tr><td class="l">' + esc(niceArea(r.a)) + '</td><td class="l">' + r.p + '</td><td>' + (S ? pct(S.shareLyM, 2) : '—') + '</td><td>' + pct(r.targetShare, 2) + '</td><td>' + (ok ? pct(S.shareCy, 2) : '—') + '</td><td>' + (ok ? pct(S.shareLyR, 2) : '—') + '</td>' +
+    h += '<tr><td class="l">' + esc(niceArea(r.a)) + '</td><td class="l">' + PLBL[r.p] + '</td><td>' + (S ? pct(S.shareLyM, 2) : '—') + '</td><td>' + pct(r.targetShare, 2) + '</td><td>' + (ok ? pct(S.shareCy, 2) : '—') + '</td><td>' + (ok ? pct(S.shareLyR, 2) : '—') + '</td>' +
       '<td class="' + cls(ch) + '">' + sg(ch, 2) + '</td><td>' + sgp(r.needG) + (r.indAssumed && S ? ' <span class="muted">*</span>' : '') + '</td>' +
       '<td>' + (ok ? sgp(S.indGrowth) : '—') + '</td><td>' + (ok ? sgp(S.iocGrowth) : '—') + '</td><td>' + (ok ? sgp(S.bpcGrowth) : '—') + '</td>' +
       '<td class="' + cls(r.gWin) + '">' + sgp(r.gWin) + '</td><td class="' + cls(r.mtdG) + '">' + sgp(r.mtdG) + '</td><td class="' + cls(r.gFy) + '">' + sgp(r.gFy) + '</td><td class="' + cls(r.gTrend) + '"><b>' + sgp(r.gTrend) + '</b> <span class="muted">' + (r.gTrendSrc === 'This month so far' ? 'MTD' : R.win + 'd') + '</span></td></tr>';
@@ -1012,13 +1106,42 @@ function renderToday() {
   $('inputs-note').className = 'note' + (notes.length ? ' warn' : '');
 }
 
+function renderZone() {
+  var mk = iso(R.ms).slice(0, 7), loc = zoneLocal()[mk] || {}, fl = (SRC.zone && SRC.zone.months[mk]) || {};
+  $('zn-month').textContent = monLbl(R.ms);
+  TPRODS.forEach(function (p) {
+    var el = $('zn-' + p); if (document.activeElement !== el) el.value = loc[p] != null ? loc[p] : (fl[p] != null ? fl[p] : '');
+  });
+  var srcs = TPRODS.map(function (p) { var z = R.zone[p]; return PLBL[p] + ': ' + (z ? f0(z.target) + ' KL (' + z.src + ')' : 'none, using ' + (DB.aop && Object.keys(DB.aop).length ? 'AOP' : 'last year +' + CFG.noaop + '%')); });
+  $('zn-src').textContent = srcs.join(' · ');
+  var h = '<thead><tr class="band"><th class="l" rowspan="2">Sales Area</th>' + TPRODS.map(function (p) { return '<th colspan="5" class="' + {MS: 'b-blue', HSD: 'b-orange', POWER: 'b-red'}[p] + '">' + PLBL[p] + '</th>'; }).join('') + '</tr><tr>' +
+    TPRODS.map(function () { return '<th>Split</th><th>Month target</th><th>MTD</th><th>Balance</th><th>Per day</th>'; }).join('') + '</tr></thead><tbody>';
+  var xl = [['Sales Area'].concat([].concat.apply([], TPRODS.map(function (p) { return [PLBL[p] + ' split', PLBL[p] + ' month target', PLBL[p] + ' MTD', PLBL[p] + ' balance', PLBL[p] + ' per day']; })))];
+  var T = {};
+  DB.areas.concat(['ALL']).forEach(function (a) {
+    var cells = [], xr = [a === 'ALL' ? 'Region' : niceArea(a)];
+    TPRODS.forEach(function (p) {
+      var rs = a === 'ALL' ? rowsOf('ALL', p) : [rowOf(a, p)];
+      var sh = a === 'ALL' ? 1 : rs[0].zoneShare, mt = sum(rs.map(function (r) { return r.aopMonth; })), md = sum(rs.map(function (r) { return r.mtd; })), bl = sum(rs.map(function (r) { return r.bal.aop; }));
+      var pd = R.left.length ? bl / R.left.length : 0, z = R.zone[p];
+      cells.push('<td>' + (z && sh != null ? pct(sh, 1) : '—') + '</td><td><b>' + f0(mt) + '</b></td><td>' + f0(md) + '</td><td>' + f0(bl) + '</td><td>' + f0(pd) + '</td>');
+      xr.push(z ? sh : null, mt, md, bl, pd);
+    });
+    h += '<tr' + (a === 'ALL' ? ' class="tot"' : '') + '><td class="l">' + (a === 'ALL' ? 'Region' : esc(niceArea(a))) + '</td>' + cells.join('') + '</tr>';
+    xl.push(xr);
+  });
+  $('t-zone').innerHTML = h + '</tbody>'; XL.zone = {name: 'Zone_target_split_' + mk, title: 'Zone target split, ' + monLbl(R.ms), rows: xl};
+  $('zn-note').innerHTML = 'The region balance (zone target − region MTD) is split across Sales Areas ' + (CFG.split === 'ly' ? 'in proportion to each one\'s sales on the same days last year' : 'in proportion to what each is expected to sell in the days left at its current growth (last year\'s same days × this month\'s growth)') +
+    '. Each Sales Area\'s month target = its MTD + its part of the balance. "Per day" is a simple average; the daily target spreads it by weekday and also applies the share, trend and pace checks.' + (CFG.msPower !== 'excl' ? ' Power is part of MS here: the MS target includes it, and Power has its own target as well.' : ' MS here excludes Power.');
+}
+
 function renderPlan() {
   var p = $('pl-prod').value;
-  $('plan-sub').textContent = (p === 'ALL' ? 'MS + HSD' : p) + ' · KL · ' + monLbl(R.ms);
+  $('plan-sub').textContent = (p === 'ALL' ? allLbl() : PLBL[p]) + ' · KL · ' + monLbl(R.ms);
   var dates = []; for (var d = R.ms; d <= R.me; d++) dates.push(d);
   var h = '<thead><tr><th class="l">Sales Area</th>' + dates.map(function (d) { return '<th' + (d === R.T ? ' class="b-red"' : '') + '>' + dParts(d).d + '<br><span style="font-weight:400;opacity:.8">' + ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][dParts(d).w] + '</span></th>'; }).join('') +
-    '<th class="b-grey">Actual MTD</th><th class="b-blue">Plan rest</th><th class="b-blue">Month total</th><th class="b-green">AOP month</th></tr></thead><tbody>';
-  var xl = [['Sales Area'].concat(dates.map(iso), ['Actual MTD', 'Plan rest', 'Month total', 'AOP month'])];
+    '<th class="b-grey">Actual MTD</th><th class="b-blue">Plan rest</th><th class="b-blue">Month total</th><th class="b-green">Month target</th></tr></thead><tbody>';
+  var xl = [['Sales Area'].concat(dates.map(iso), ['Actual MTD', 'Plan rest', 'Month total', 'Month target'])];
   var colT = dates.map(function () { return 0; }), tA = 0, tP = 0, tAop = 0;
   DB.areas.concat(['__REGION__']).forEach(function (a) {
     var isR = a === '__REGION__', vals, act = 0, pl = 0, aop = 0;
@@ -1038,7 +1161,7 @@ function renderPlan() {
       '<td>' + f0(act) + '</td><td>' + f0(pl) + '</td><td><b>' + f0(act + pl) + '</b></td><td>' + f0(aop) + '</td></tr>';
     xl.push([isR ? 'Region' : niceArea(a)].concat(vals.map(function (v) { return Math.round(v); }), [Math.round(act), Math.round(pl), Math.round(act + pl), Math.round(aop)]));
   });
-  $('t-plan').innerHTML = h + '</tbody>'; XL.plan = {name: 'Month_plan_' + p + '_' + iso(R.ms).slice(0, 7), title: 'Day-wise plan ' + (p === 'ALL' ? 'MS + HSD' : p) + ', ' + monLbl(R.ms), rows: xl};
+  $('t-plan').innerHTML = h + '</tbody>'; XL.plan = {name: 'Month_plan_' + p + '_' + iso(R.ms).slice(0, 7), title: 'Day-wise plan ' + (p === 'ALL' ? allLbl() : PLBL[p]) + ', ' + monLbl(R.ms), rows: xl};
 }
 
 function fillSaSelect(id, withAll) {
@@ -1091,8 +1214,8 @@ function renderShare() {
 
 function renderTrend() {
   var a = $('tr-sa').value || 'ALL', p = $('tr-prod').value;
-  var lbl = (a === 'ALL' ? 'Region' : niceArea(a)) + ', ' + (p === 'ALL' ? 'MS + HSD' : p);
-  var areas = a === 'ALL' ? DB.areas : [a], prods = p === 'ALL' ? PRODS : [p];
+  var lbl = (a === 'ALL' ? 'Region' : niceArea(a)) + ', ' + (p === 'ALL' ? allLbl() : PLBL[p]);
+  var areas = a === 'ALL' ? DB.areas : [a], prods = p === 'ALL' ? allProds() : [p];
   function tot(d0, d1) { var s = 0; areas.forEach(function (x) { prods.forEach(function (q) { s += volRange(x, q, d0, d1); }); }); return s; }
   var labels = [], ly = [], cy = [];
   for (var i = 0; i < 12; i++) {
@@ -1123,7 +1246,7 @@ function renderTrend() {
       '<tr' + tr + '><td class="l">Growth</td>' + cyv.map(function (v, k) { var g = lyv[k] ? v / lyv[k] - 1 : null; return '<td class="' + cls(g) + '">' + sgp(g) + '</td>'; }).join('') + '<td class="' + cls(lF ? cF / lF - 1 : null) + '">' + sgp(lF ? cF / lF - 1 : null) + '</td></tr>';
     xl.push([nm, 'FY 25-26'].concat(lyv, [lF])); xl.push([nm, 'FY 26-27'].concat(cyv, [cF])); xl.push([nm, 'Growth'].concat(cyv.map(function (v, k) { return lyv[k] ? v / lyv[k] - 1 : null; }), [lF ? cF / lF - 1 : null]));
   });
-  $('t-mtab').innerHTML = h + '</tbody>'; XL.mtab = {name: 'Monthwise_' + p, title: 'Month-wise sales, ' + (p === 'ALL' ? 'MS + HSD' : p) + ' (KL)', rows: xl};
+  $('t-mtab').innerHTML = h + '</tbody>'; XL.mtab = {name: 'Monthwise_' + p, title: 'Month-wise sales, ' + (p === 'ALL' ? allLbl() : PLBL[p]) + ' (KL)', rows: xl};
 }
 
 function renderFiles() {
@@ -1138,7 +1261,7 @@ function renderFiles() {
 }
 
 function renderSetup() {
-  $('s-gain').value = CFG.gain; $('s-cap').value = CFG.cap; $('s-aop').value = CFG.aop; $('s-noaop').value = CFG.noaop; $('s-win').value = CFG.win; $('s-tb').value = CFG.tb; $('s-floor').value = CFG.floor === 'off' ? 'off' : String(CFG.floor);
+  $('s-gain').value = CFG.gain; $('s-cap').value = CFG.cap; $('s-aop').value = CFG.aop; $('s-noaop').value = CFG.noaop; $('s-win').value = CFG.win; $('s-tb').value = CFG.tb; $('s-mspw').value = CFG.msPower; $('s-split').value = CFG.split; $('s-floor').value = CFG.floor === 'off' ? 'off' : String(CFG.floor);
   renderFiles();
 }
 
@@ -1286,16 +1409,41 @@ function wire() {
   $('btn-tpl-ly').addEventListener('click', function () { omcTemplate('ly'); });
   $('btn-tpl-cy').addEventListener('click', function () { omcTemplate('cy'); });
   $('btn-jpg').addEventListener('click', function () { var p = document.querySelector('.page.on'); downloadJPG(p, 'Targets_' + TAB); });
+  TPRODS.forEach(function (p) { $('zn-' + p).addEventListener('keydown', function (e) { if (e.key === 'Enter') $('zn-save').click(); }); });
   ['pl-prod'].forEach(function (id) { $(id).addEventListener('change', function () { if (DB) renderPlan(); }); });
   ['sh-sa', 'sh-prod'].forEach(function (id) { $(id).addEventListener('change', function () { if (DB) renderShare(); }); });
   ['tr-sa', 'tr-prod'].forEach(function (id) { $(id).addEventListener('change', function () { if (DB) renderTrend(); }); });
   $('s-save').addEventListener('click', function () {
     var fl = $('s-floor').value;
     CFG = {gain: num($('s-gain').value) || 0, cap: num($('s-cap').value) || 0, aop: $('s-aop').value, noaop: num($('s-noaop').value) || 0, win: Math.max(7, Math.min(90, num($('s-win').value) || 28)),
-      tb: $('s-tb').value, floor: fl === 'off' ? 'off' : num(fl) || 0};
-    saveCfg(); if (DB) { compute(); renderAll(); } toast('Settings applied — targets recalculated.');
+      tb: $('s-tb').value, floor: fl === 'off' ? 'off' : num(fl) || 0, msPower: $('s-mspw').value, split: $('s-split').value};
+    saveCfg(); if (DB) build(); toast('Settings applied — targets recalculated.');
   });
-  $('s-reset').addEventListener('click', function () { CFG = JSON.parse(JSON.stringify(DEFAULTS)); saveCfg(); if (DB) { compute(); renderAll(); } else renderSetup(); toast('Default settings restored.'); });
+  $('s-reset').addEventListener('click', function () { CFG = JSON.parse(JSON.stringify(DEFAULTS)); saveCfg(); if (DB) build(); else renderSetup(); toast('Default settings restored.'); });
+  $('zn-save').addEventListener('click', function () {
+    if (!R) return;
+    var mk = iso(R.ms).slice(0, 7), z = zoneLocal(), o = {};
+    TPRODS.forEach(function (p) { var v = num($('zn-' + p).value); if (v != null && v > 0) o[p] = v; });
+    z[mk] = o;
+    if (!zoneSaveLocal(z)) { toast('This browser would not save it.', true); return; }
+    compute(); renderAll(); toast('Zone targets for ' + monLbl(R.ms) + ' saved — split recalculated.');
+  });
+  $('zn-clear').addEventListener('click', function () {
+    if (!R) return;
+    var mk = iso(R.ms).slice(0, 7), z = zoneLocal(); delete z[mk]; zoneSaveLocal(z);
+    TPRODS.forEach(function (p) { $('zn-' + p).value = ''; });
+    compute(); renderAll(); toast('Entries cleared — using ' + (SRC.zone && SRC.zone.months[mk] ? 'Zone_Targets.xlsx' : 'AOP') + '.');
+  });
+  $('zn-file').addEventListener('click', function () {
+    var all = {};
+    if (SRC.zone) Object.keys(SRC.zone.months).forEach(function (k) { all[k] = Object.assign({}, SRC.zone.months[k]); });
+    var loc = zoneLocal(); Object.keys(loc).forEach(function (k) { all[k] = Object.assign(all[k] || {}, loc[k]); });
+    var aoa = [['Month', 'MS', 'HSD', 'Power']];
+    Object.keys(all).sort().forEach(function (k) { var o = all[k]; aoa.push([monLbl(dn(k + '-01')), o.MS != null ? o.MS : null, o.HSD != null ? o.HSD : null, o.POWER != null ? o.POWER : null]); });
+    if (aoa.length === 1 && R) aoa.push([monLbl(R.ms), null, null, null]);
+    var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch: 10}, {wch: 10}, {wch: 10}, {wch: 10}];
+    var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Zone targets'); XLSX.writeFile(wb, 'Zone_Targets.xlsx');
+  });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (DB) { renderShare(); renderTrend(); } }, 200); });
 }
 function boot() {
